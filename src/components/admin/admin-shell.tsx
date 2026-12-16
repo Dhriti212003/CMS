@@ -75,7 +75,10 @@ export function AdminShell({
   const segments = pathname.split("/").filter(Boolean).slice(1); // drop "admin"
 
   const renderNav = (isCollapsed: boolean) => (
-    <nav aria-label="Admin sidebar navigation" className="flex-1 space-y-1 p-3">
+    <nav
+      aria-label="Admin sidebar navigation"
+      className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3"
+    >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const active =
@@ -106,7 +109,7 @@ export function AdminShell({
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden border-r border-[var(--border-hairline)] bg-[var(--bg-elevated)] transition-all lg:flex lg:flex-col",
+          "hidden border-r border-[var(--border-hairline)] bg-[var(--bg-elevated)] transition-all lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:self-start",
           collapsed ? "w-[72px]" : "w-64"
         )}
       >
