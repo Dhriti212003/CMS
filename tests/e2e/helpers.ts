@@ -21,6 +21,7 @@ export async function signInAsAdmin(
   credentials: AdminCredentials
 ): Promise<void> {
   await page.goto("/admin/login");
+  await page.locator('form[data-hydrated="true"]').waitFor({ state: "visible" });
   await page.getByLabel("Email address").fill(credentials.email);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "Sign in to dashboard" }).click();

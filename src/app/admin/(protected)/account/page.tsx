@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { signOut } from "next-auth/react";
 import { toast } from "sonner";
+import { signOutClient } from "@/lib/sign-out-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,9 +82,7 @@ export default function AdminAccountPage() {
         return;
       }
       toast.success("Password updated. Signing out so you can sign in with your new password.");
-      setTimeout(() => {
-        signOut({ callbackUrl: "/admin/login" });
-      }, 1200);
+      await signOutClient();
     } finally {
       setSavingPassword(false);
     }

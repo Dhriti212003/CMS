@@ -70,7 +70,7 @@ test.describe("public website", () => {
     await expect(
       page.getByRole("heading", { name: /Setting Up a Compact Study Desk/i }).first()
     ).toBeVisible();
-    await expect(page.locator("article")).toContainText(/compact|desk/i);
+    await expect(page.locator("article").first()).toContainText(/compact|desk/i);
   });
 
   test("search returns relevant published results and handles hostile query characters", async ({

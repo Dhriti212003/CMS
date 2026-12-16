@@ -17,10 +17,15 @@ test.describe("super admin authentication and shared workspace", () => {
 
   test("rejects invalid credentials with a safe generic message", async ({ page }) => {
     await page.goto("/admin/login");
+    await page.locator('form[data-hydrated="true"]').waitFor({ state: "visible" });
     await page.getByLabel("Email address").fill("unknown-admin@invalid.test");
     await page.getByLabel("Password", { exact: true }).fill("WrongPassword123");
     await page.getByRole("button", { name: "Sign in to dashboard" }).click();
-    await expect(page.getByRole("alert")).toContainText(/Invalid email or password|Too many/i);
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: /Invalid email or password|Too many/i })
+    ).toBeVisible();
   });
 
   test("both Super Admin accounts sign in and see the shared workspace", async ({ page }) => {

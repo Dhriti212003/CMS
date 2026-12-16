@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -26,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { signOutClient } from "@/lib/sign-out-client";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -230,7 +230,7 @@ export function AdminShell({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => signOut({ callbackUrl: "/admin/login" })}
+              onClick={() => void signOutClient()}
               aria-label="Sign out"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />

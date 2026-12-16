@@ -388,17 +388,17 @@ export default async function ProductDetailPage({
                 utility and durability.{" "}
                 <Link href="/about" className="underline">
                   Read how we curate
+                </Link>{" "}
+                {" \u2014 "}
+                <Link href="/affiliate-disclosure" className="underline">
+                  Affiliate disclosure
                 </Link>
-                {affiliateEnabled && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <Link href="/affiliate-disclosure" className="underline">
-                      Affiliate disclosure
-                    </Link>
-                  </>
-                )}
               </p>
+              {settings.affiliateSettings.disclosureShort && (
+                <p className="mt-2">
+                  {settings.affiliateSettings.disclosureShort}
+                </p>
+              )}
             </div>
           </aside>
         </div>
