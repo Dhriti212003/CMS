@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
+  ShieldCheck,
   Package,
   FolderTree,
   Layers,
@@ -29,6 +30,7 @@ import { signOutClient } from "@/lib/sign-out-client";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/readiness", label: "Amazon Readiness", icon: ShieldCheck },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/collections", label: "Collections", icon: Layers },

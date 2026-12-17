@@ -20,6 +20,7 @@ import { ArticleModel } from "@/modules/articles/model";
 import { CategoryModel } from "@/modules/categories/model";
 import { ProductModel } from "@/modules/products/model";
 import { getPublicProductBySlug, type SerializedProduct } from "@/modules/products/service";
+import { assertMediaPublishable } from "@/modules/media/service";
 import { SiteSettingsModel } from "@/modules/settings/model";
 import { CollectionModel, type ICollection } from "./model";
 import type { CollectionPayloadInput } from "./validation";
@@ -224,6 +225,9 @@ export async function createCollection(
   }
 
   const status: ContentStatus = input.status ?? "DRAFT";
+  if (status === "PUBLISHED") {
+    await assertMediaPublishable([input.coverImageId], "Published collection");
+  }
   const created = await CollectionModel.create({
     title: input.title,
     slug: resolvedSlug,
@@ -290,6 +294,9 @@ export async function updateCollection(
 
   const prevSlug = doc.slug;
   const nextStatus = input.status ?? doc.status;
+  if (nextStatus === "PUBLISHED") {
+    await assertMediaPublishable([input.coverImageId], "Published collection");
+  }
 
   doc.title = input.title;
   doc.slug = nextSlug;
@@ -338,8 +345,9 @@ export async function transitionCollectionStatus(
     throw new NotFoundError("Collection not found.");
   }
 
-  if (targetStatus === "PUBLISHED" && !doc.publishedAt) {
-    doc.publishedAt = new Date();
+  if (targetStatus === "PUBLISHED") {
+    await assertMediaPublishable([doc.coverImageId], "Published collection");
+    if (!doc.publishedAt) doc.publishedAt = new Date();
   }
   doc.status = targetStatus;
   doc.updatedBy = new mongoose.Types.ObjectId(actor.id);

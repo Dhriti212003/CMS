@@ -14,6 +14,7 @@ import { ProductModel } from "@/modules/products/model";
 import { CategoryModel } from "@/modules/categories/model";
 import { CollectionModel } from "@/modules/collections/model";
 import { ArticleModel } from "@/modules/articles/model";
+import { assertMediaPublishable } from "@/modules/media/service";
 import { getDefaultHomepageSections, getDefaultLegalContent } from "./defaults";
 import { SiteSettingsModel, type ISiteSettings } from "./model";
 import type {
@@ -77,9 +78,12 @@ export interface SerializedSiteSettings {
     privacyPolicy: string;
     termsAndConditions: string;
     affiliateDisclosure: string;
+    methodology: string;
   };
+  legalReviewedAt: string | null;
   affiliateSettings: {
     affiliateEnabled: boolean;
+    amazonProgramStatus: "NOT_ENROLLED" | "APPLIED" | "ENROLLED";
     disclosureShort: string;
     ctaLabel: string;
   };
@@ -175,9 +179,15 @@ function serializeSettings(doc: ISiteSettings): SerializedSiteSettings {
       privacyPolicy: doc.legalContent?.privacyPolicy ?? "",
       termsAndConditions: doc.legalContent?.termsAndConditions ?? "",
       affiliateDisclosure: doc.legalContent?.affiliateDisclosure ?? "",
+      methodology: doc.legalContent?.methodology ?? "",
     },
+    legalReviewedAt: doc.legalReviewedAt
+      ? new Date(doc.legalReviewedAt).toISOString()
+      : null,
     affiliateSettings: {
       affiliateEnabled: Boolean(doc.affiliateSettings?.affiliateEnabled),
+      amazonProgramStatus:
+        doc.affiliateSettings?.amazonProgramStatus ?? "NOT_ENROLLED",
       disclosureShort: doc.affiliateSettings?.disclosureShort ?? "",
       ctaLabel: doc.affiliateSettings?.ctaLabel ?? "View on Amazon",
     },
@@ -208,8 +218,9 @@ export async function getOrCreateSiteSettings(): Promise<SerializedSiteSettings>
       legalContent: getDefaultLegalContent(),
       affiliateSettings: {
         affiliateEnabled: false,
+        amazonProgramStatus: "NOT_ENROLLED",
         disclosureShort:
-          "As an Amazon Associate I earn from qualifying purchases. We only recommend products we believe offer genuine everyday value.",
+          "We are not yet enrolled in the Amazon Associates programme. If our application is accepted and approved, eligible links may earn a commission at no extra cost to you.",
         ctaLabel: "View on Amazon",
       },
       analyticsSettings: {
@@ -275,6 +286,10 @@ export async function updateSiteSettings(
       "Website settings were updated by another administrator. Reload before saving."
     );
   }
+  await assertMediaPublishable(
+    [input.logoId, input.faviconId, input.seoDefaults.socialImageId],
+    "Website settings"
+  );
 
   doc.siteName = input.siteName;
   doc.siteTagline = input.siteTagline;
@@ -308,7 +323,12 @@ export async function updateSiteSettings(
     affiliateDisclosure: sanitizeArticleHtml(
       input.legalContent.affiliateDisclosure
     ),
+    methodology: sanitizeArticleHtml(input.legalContent.methodology),
   };
+  doc.legalReviewedAt =
+    input.legalReviewedAt && input.legalReviewedAt.trim()
+      ? new Date(input.legalReviewedAt)
+      : null;
   doc.featureFlags = input.featureFlags;
   doc.updatedBy = new mongoose.Types.ObjectId(actor.id);
   doc.version += 1;
@@ -342,6 +362,10 @@ export async function updateHomepageSections(
       "Homepage configuration was modified by another administrator. Reload before saving."
     );
   }
+  await assertMediaPublishable(
+    input.homepageSections.map((s) => s.imageId),
+    "Homepage settings"
+  );
 
   doc.homepageSections = input.homepageSections.map((s, idx) => ({
     id: s.id,
@@ -396,7 +420,9 @@ export async function updateAffiliateSettings(
   if (!doc) throw new Error("Site settings singleton missing.");
 
   doc.affiliateSettings = {
-    affiliateEnabled: input.affiliateEnabled,
+    affiliateEnabled:
+      input.amazonProgramStatus === "ENROLLED" && input.affiliateEnabled,
+    amazonProgramStatus: input.amazonProgramStatus,
     disclosureShort: input.disclosureShort,
     ctaLabel: input.ctaLabel,
   };

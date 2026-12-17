@@ -8,8 +8,8 @@
 - **FR-03**: Visitors can browse active categories (including hierarchy/subcategories) and published collections with ordered products.
 - **FR-04**: Visitors can read buying guides/articles with sanitized rich-text rendering, table of contents, related products, and collections.
 - **FR-05**: Visitors can search across products, categories, collections, and articles via `/search` with grouped results and pagination.
-- **FR-06**: Visitors can view trust/legal pages (`/about`, `/contact`, `/privacy-policy`, `/terms-and-conditions`, `/affiliate-disclosure`).
-- **FR-07**: Public routes must never expose `DRAFT` or `ARCHIVED` content, inactive categories, or private draft media.
+- **FR-06**: Visitors can view trust/legal pages (`/about`, `/contact`, `/privacy-policy`, `/terms-and-conditions`, `/affiliate-disclosure`, `/methodology`), including factual editorial review dates when recorded.
+- **FR-07**: Public routes must never expose `DRAFT` or `ARCHIVED` content, inactive categories, or private draft/unverified/non-commercial media. Amazon-provided content must never be cached in MongoDB binary storage.
 
 ### 1.2 Shared Super Admin Dashboard
 - **FR-08**: Exactly two Super Admin accounts (`SUPER_ADMIN`) share equal permissions; no public registration or lower roles exist.
@@ -21,6 +21,16 @@
 - **FR-14**: Website Settings configure branding, social links, navigation order, SEO defaults, legal copy, and feature flags (`affiliateEnabled`, `analyticsEnabled`).
 - **FR-15**: Affiliate Manager tracks affiliate link coverage, validates Amazon HTTPS URLs, and toggles global/product-level affiliate visibility.
 - **FR-16**: Activity History logs every important admin mutation with actor, action, resource, description, and timestamp.
+
+### 1.3 Amazon Associates Readiness and Original Content Foundations
+- **FR-17**: Media Library uploads capture title, alt text, source, source URL, creator/copyright owner, licence type/URL/notes, attribution requirements, asset type, and commercial-use status; all uploads start `PENDING` and require manual `VERIFIED`/`REJECTED` action with notes, actor, and date.
+- **FR-18**: Active categories, published collections, published articles, site branding, homepage content, and published products must pass media publication gates requiring `VERIFIED`, commercial-use-allowed, non-Amazon-provided images. Rights metadata edits reset verification to `PENDING`.
+- **FR-19**: The Image Source & Rights Register lists every image with source/rights metadata, verification details, storage notes, and usage references.
+- **FR-20**: Products support `GENERAL` and `BOOK` types with optional book author/genre/edition/ISBN/reading-preferences fields; ISBN checksums are validated, while original recommendation fields, source/basis information, and a last-reviewed date are required before publishing.
+- **FR-21**: Affiliate activation requires the site settings programme status to be `ENROLLED`; before enrollment, affiliate CTAs remain disabled and disclosure wording must not claim enrolled Associate earnings. After enrollment, the official disclosure statement is required.
+- **FR-22**: Website settings store methodology content and an optional human legal-review date without fabricating review dates.
+- **FR-23**: An admin-only, database-backed Amazon Associates readiness dashboard/API reports genuine counts excluding `sample-*` content, target progress (recommended content, guides, collections, focus categories), media-rights status, editorial/SEO/trust/link checks, and remaining gaps. It must state that preparation status is not an approval prediction or guarantee.
+- **FR-24**: Starter taxonomy for Books, Gifts, and Home Decor can be created as inactive drafts; no products, reviews, prices, ratings, or testing claims may be fabricated to fill targets.
 
 ## 2. Non-Functional Requirements
 - **NFR-01 Zero Cost**: Strictly ₹0 development cost; zero paid APIs, SaaS storage, or paid libraries.

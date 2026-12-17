@@ -5,6 +5,7 @@ import {
   formatBytes,
   formatDate,
   isValidAmazonAffiliateUrl,
+  isValidIsbn,
   isValidObjectId,
   parsePagination,
   slugify,
@@ -45,6 +46,17 @@ describe("utils", () => {
     expect(isValidAmazonAffiliateUrl("https://www.amazon.in.evil.com/x")).toBe(false);
     expect(isValidAmazonAffiliateUrl("javascript:alert(1)")).toBe(false);
     expect(isValidAmazonAffiliateUrl("")).toBe(false);
+  });
+
+  it("validates ISBN-10 and ISBN-13 checksums", () => {
+    expect(isValidIsbn("0306406152")).toBe(true);
+    expect(isValidIsbn("0-306-40615-2")).toBe(true);
+    expect(isValidIsbn("0306406153")).toBe(false);
+    expect(isValidIsbn("9780306406157")).toBe(true);
+    expect(isValidIsbn("978-0-306-40615-7")).toBe(true);
+    expect(isValidIsbn("9780306406158")).toBe(false);
+    expect(isValidIsbn("12345")).toBe(false);
+    expect(isValidIsbn("")).toBe(false);
   });
 
   it("builds canonical URLs without query params or tracking", () => {

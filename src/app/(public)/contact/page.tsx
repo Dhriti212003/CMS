@@ -26,6 +26,7 @@ export default async function ContactPage() {
       description="Questions about a guide, an outdated detail, or a category suggestion? Email the editorial team."
       html={settings.legalContent.contact}
       crumbLabel="Contact"
+      reviewedAt={settings.legalReviewedAt}
       aside={
         email ? (
           <aside className="mt-10 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5">

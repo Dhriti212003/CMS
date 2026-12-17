@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { CONTENT_STATUSES } from "@/config/constants";
-import { isValidAmazonAffiliateUrl } from "@/lib/utils";
+import { CONTENT_STATUSES, PRODUCT_TYPES } from "@/config/constants";
+import { isValidAmazonAffiliateUrl, isValidIsbn } from "@/lib/utils";
 
 const objectIdString = z
   .string()
@@ -30,6 +30,40 @@ export const productPayloadSchema = z.object({
     .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, and hyphens.")
     .optional(),
   brand: z.string().trim().max(100).default(""),
+  productType: z.enum(PRODUCT_TYPES).default("GENERAL"),
+  bookDetails: z
+    .object({
+      author: z.string().trim().max(200).default(""),
+      genre: z.string().trim().max(120).default(""),
+      edition: z.string().trim().max(120).default(""),
+      isbn: z
+        .string()
+        .trim()
+        .max(20)
+        .default("")
+        .refine((value) => value === "" || isValidIsbn(value), {
+          message: "ISBN must be a valid ISBN-10 or ISBN-13.",
+        }),
+      readingPreferences: z.string().trim().max(1000).default(""),
+    })
+    .default({
+      author: "",
+      genre: "",
+      edition: "",
+      isbn: "",
+      readingPreferences: "",
+    }),
+  sourceInformation: z.string().trim().max(2000).default(""),
+  lastReviewedAt: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .nullable()
+    .refine(
+      (value) => !value || !Number.isNaN(Date.parse(value)),
+      "Last reviewed date is invalid."
+    ),
   shortDescription: z
     .string()
     .trim()

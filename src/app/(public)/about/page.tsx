@@ -23,6 +23,7 @@ export default async function AboutPage() {
       description={settings.siteDescription}
       html={settings.legalContent.about}
       crumbLabel="About Us"
+      reviewedAt={settings.legalReviewedAt}
     />
   );
 }

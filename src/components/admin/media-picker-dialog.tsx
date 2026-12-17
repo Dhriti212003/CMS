@@ -17,6 +17,7 @@ import { formatBytes } from "@/lib/utils";
 
 export interface MediaItemOption {
   _id: string;
+  title?: string;
   fileName: string;
   originalFileName: string;
   url: string;
@@ -24,6 +25,17 @@ export interface MediaItemOption {
   width: number;
   height: number;
   size: number;
+  verificationStatus?: string;
+  commercialUse?: string;
+  assetType?: string;
+}
+
+function canPublishMedia(item: MediaItemOption): boolean {
+  return (
+    item.verificationStatus === "VERIFIED" &&
+    item.commercialUse === "ALLOWED" &&
+    item.assetType !== "AMAZON_PROVIDED_CONTENT"
+  );
 }
 
 export function MediaPickerDialog({
@@ -88,7 +100,9 @@ export function MediaPickerDialog({
       }
 
       const uploadedList = Array.isArray(json.data) ? json.data : [json.data];
-      toast.success("Image uploaded and optimized.");
+      toast.warning(
+        "Image uploaded and optimized. Rights are PENDING; verify it in the Media Library before publishing."
+      );
       setAltText("");
       await loadMedia(search);
       if (uploadedList[0]) {
@@ -108,8 +122,11 @@ export function MediaPickerDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Choose an existing image from MongoDB Media Library or upload a new
-            JPEG, PNG, or WebP file (automatically converted to WebP).
+            Choose an image from the Media Library or upload a new JPEG, PNG, or
+            WebP file (converted to WebP). New uploads start PENDING rights
+            verification. Pending images can be attached to drafts, but
+            publishing is blocked until a Super Admin verifies commercial-use
+            rights.
           </DialogDescription>
         </DialogHeader>
 
@@ -181,6 +198,9 @@ export function MediaPickerDialog({
                     onSelect(item);
                     onOpenChange(false);
                   }}
+                  aria-label={`${item.title || item.altText || item.fileName} (${
+                    item.verificationStatus ?? "PENDING"
+                  })`}
                   className="group relative flex flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-left transition hover:border-[var(--accent-primary)]"
                 >
                   <div className="aspect-square w-full overflow-hidden bg-[var(--bg-surface)]">
@@ -191,12 +211,25 @@ export function MediaPickerDialog({
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <div className="p-2">
+                  <div className="space-y-1 p-2">
                     <p className="truncate text-xs font-medium text-[var(--text-primary)]">
-                      {item.altText || item.fileName}
+                      {item.title || item.altText || item.fileName}
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)]">
                       {item.width}×{item.height} · {formatBytes(item.size)}
+                    </p>
+                    <p
+                      className={`truncate text-[10px] font-semibold ${
+                        canPublishMedia(item)
+                          ? "text-[#1d4c33]"
+                          : "text-[#8d2820]"
+                      }`}
+                    >
+                      {item.verificationStatus ?? "PENDING"} ·{" "}
+                      {item.commercialUse ?? "UNKNOWN"} ·{" "}
+                      {canPublishMedia(item)
+                        ? "Publish-ready"
+                        : "Drafts only — verify before publishing"}
                     </p>
                   </div>
                   <span className="absolute right-2 top-2 hidden rounded-full bg-[var(--accent-primary)] p-1 text-white group-hover:block">

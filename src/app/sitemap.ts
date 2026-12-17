@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy-policy",
     "/terms-and-conditions",
     "/affiliate-disclosure",
+    "/methodology",
   ].map((path) => ({
     url: `${baseUrl}${path}`,
     changeFrequency: path === "" ? "daily" : "weekly",

@@ -21,6 +21,7 @@ import { CategoryModel } from "@/modules/categories/model";
 import { CollectionModel } from "@/modules/collections/model";
 import { ArticleModel } from "@/modules/articles/model";
 import { MediaModel } from "@/modules/media/model";
+import { assertMediaPublishable } from "@/modules/media/service";
 import { SiteSettingsModel } from "@/modules/settings/model";
 import { UserModel } from "@/modules/users/model";
 import { ProductModel, type IProduct } from "./model";
@@ -31,6 +32,16 @@ export interface SerializedProduct {
   name: string;
   slug: string;
   brand: string;
+  productType: "GENERAL" | "BOOK";
+  bookDetails: {
+    author: string;
+    genre: string;
+    edition: string;
+    isbn: string;
+    readingPreferences: string;
+  };
+  sourceInformation: string;
+  lastReviewedAt: string | null;
   shortDescription: string;
   description: string;
   categoryId: string;
@@ -75,6 +86,24 @@ export interface SerializedProduct {
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+function parseOptionalDate(value?: string | null): Date | null {
+  if (!value || !value.trim()) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+async function assertAffiliateActivationAllowed(requested: boolean): Promise<void> {
+  if (!requested) return;
+  const settings = await SiteSettingsModel.findOne({ key: "default" })
+    .select("affiliateSettings.amazonProgramStatus")
+    .lean();
+  if (settings?.affiliateSettings?.amazonProgramStatus !== "ENROLLED") {
+    throw new ValidationError(
+      "Affiliate links cannot be activated until the site settings record the Amazon Associates programme as enrolled/approved."
+    );
+  }
 }
 
 async function hydrateProductList(
@@ -131,6 +160,18 @@ async function hydrateProductList(
       name: d.name,
       slug: d.slug,
       brand: d.brand ?? "",
+      productType: d.productType ?? "GENERAL",
+      bookDetails: {
+        author: d.bookDetails?.author ?? "",
+        genre: d.bookDetails?.genre ?? "",
+        edition: d.bookDetails?.edition ?? "",
+        isbn: d.bookDetails?.isbn ?? "",
+        readingPreferences: d.bookDetails?.readingPreferences ?? "",
+      },
+      sourceInformation: d.sourceInformation ?? "",
+      lastReviewedAt: d.lastReviewedAt
+        ? new Date(d.lastReviewedAt).toISOString()
+        : null,
       shortDescription: d.shortDescription,
       description: d.description,
       categoryId: d.categoryId.toString(),
@@ -183,37 +224,108 @@ async function hydrateProductList(
   });
 }
 
+export interface ProductPublishRequirementsInput {
+  name: string;
+  slug: string;
+  productType?: "GENERAL" | "BOOK";
+  bookDetails?: {
+    author: string;
+    genre: string;
+    edition: string;
+    isbn: string;
+    readingPreferences: string;
+  };
+  sourceInformation?: string;
+  lastReviewedAt?: Date | string | null;
+  shortDescription: string;
+  description: string;
+  recommendationReason: string;
+  features: string[];
+  pros: string[];
+  cons: string[];
+  useCases: string[];
+  targetAudience: string[];
+  considerations: string[];
+}
+
+export function getProductPublishReadinessIssues(
+  product: ProductPublishRequirementsInput
+): string[] {
+  const issues: string[] = [];
+  if (!product.name || product.name.trim().length < 2) {
+    issues.push("a valid product name");
+  }
+  if (!product.slug) issues.push("a unique slug");
+  if (!product.shortDescription || product.shortDescription.trim().length < 30) {
+    issues.push("a meaningful summary (at least 30 characters)");
+  }
+  if (!product.description || product.description.trim().length < 80) {
+    issues.push("an original overview (at least 80 characters)");
+  }
+  if (
+    !product.recommendationReason ||
+    product.recommendationReason.trim().length < 40
+  ) {
+    issues.push("a clear, original recommendation explanation (at least 40 characters)");
+  }
+  if (!product.features?.length) issues.push("at least one key feature");
+  if (!product.pros?.length) issues.push("at least one genuine strength");
+  if (!product.cons?.length) issues.push("at least one honest limitation");
+  if (!product.useCases?.length) issues.push("at least one best use case");
+  if (!product.targetAudience?.length) issues.push("at least one target reader");
+  if (!product.considerations?.length) {
+    issues.push("at least one thing to consider before buying");
+  }
+  if (!product.sourceInformation || product.sourceInformation.trim().length < 10) {
+    issues.push("an explanation of the information source / basis");
+  }
+  if (!product.lastReviewedAt || Number.isNaN(new Date(product.lastReviewedAt).getTime())) {
+    issues.push("a last reviewed date");
+  }
+  if (product.productType === "BOOK") {
+    const book = product.bookDetails;
+    if (!book?.author || book.author.trim().length < 2) {
+      issues.push("the book author");
+    }
+    if (!book?.genre || book.genre.trim().length < 2) {
+      issues.push("the book genre");
+    }
+    if (!book?.readingPreferences || book.readingPreferences.trim().length < 20) {
+      issues.push("useful reading preferences / suitability notes");
+    }
+  }
+  return issues;
+}
+
 async function assertProductPublishRequirements(product: {
   name: string;
   slug: string;
   categoryId: mongoose.Types.ObjectId | string;
   mainImageId: mongoose.Types.ObjectId | string | null;
-  shortDescription: string;
-  description: string;
-}): Promise<void> {
-  if (!product.name || product.name.trim().length < 2) {
-    throw new ValidationError("A valid product name is required before publishing.");
-  }
-  if (!product.slug) {
-    throw new ValidationError("A unique slug is required before publishing.");
+  imageIds?: Array<mongoose.Types.ObjectId | string>;
+  seo?: { socialImageId?: mongoose.Types.ObjectId | string | null };
+} & ProductPublishRequirementsInput): Promise<void> {
+  const issues = getProductPublishReadinessIssues(product);
+  if (issues.length > 0) {
+    throw new ValidationError(
+      `Product cannot be published until it includes: ${issues.join(", ")}.`
+    );
   }
   if (!product.mainImageId) {
     throw new ValidationError("A main product image is required before publishing.");
-  }
-  if (!product.shortDescription || product.shortDescription.trim().length < 10) {
-    throw new ValidationError(
-      "A meaningful short description (at least 10 characters) is required before publishing."
-    );
-  }
-  if (!product.description || product.description.trim().length < 20) {
-    throw new ValidationError(
-      "A detailed product description (at least 20 characters) is required before publishing."
-    );
   }
   const cat = await CategoryModel.findById(product.categoryId).lean();
   if (!cat) {
     throw new ValidationError("A valid category is required before publishing.");
   }
+  await assertMediaPublishable(
+    [
+      product.mainImageId,
+      ...(product.imageIds ?? []),
+      product.seo?.socialImageId ?? null,
+    ],
+    "Product"
+  );
   // Affiliate URL is explicitly optional and NOT required to publish.
 }
 
@@ -470,8 +582,21 @@ export async function createProduct(
       slug: resolvedSlug,
       categoryId: input.categoryId,
       mainImageId: input.mainImageId ?? null,
+      imageIds: input.imageIds,
+      seo: { socialImageId: input.seo?.socialImageId ?? null },
+      productType: input.productType,
+      bookDetails: input.bookDetails,
+      sourceInformation: input.sourceInformation,
+      lastReviewedAt: parseOptionalDate(input.lastReviewedAt),
       shortDescription: input.shortDescription,
       description: input.description,
+      recommendationReason: input.recommendationReason,
+      features: input.features,
+      pros: input.pros,
+      cons: input.cons,
+      useCases: input.useCases,
+      targetAudience: input.targetAudience,
+      considerations: input.considerations,
     });
   }
 
@@ -479,11 +604,18 @@ export async function createProduct(
   if (affiliateUrl && !isValidAmazonAffiliateUrl(affiliateUrl)) {
     throw new ValidationError("Affiliate URL must be a valid HTTPS Amazon URL.");
   }
+  await assertAffiliateActivationAllowed(
+    Boolean(affiliateUrl && input.affiliate?.isActive)
+  );
 
   const created = await ProductModel.create({
     name: input.name,
     slug: resolvedSlug,
     brand: input.brand,
+    productType: input.productType,
+    bookDetails: input.bookDetails,
+    sourceInformation: input.sourceInformation,
+    lastReviewedAt: parseOptionalDate(input.lastReviewedAt),
     shortDescription: input.shortDescription,
     description: input.description,
     categoryId: new mongoose.Types.ObjectId(input.categoryId),
@@ -582,13 +714,29 @@ export async function updateProduct(
       slug: nextSlug,
       categoryId: input.categoryId,
       mainImageId: input.mainImageId ?? null,
+      imageIds: input.imageIds,
+      seo: { socialImageId: input.seo?.socialImageId ?? null },
+      productType: input.productType,
+      bookDetails: input.bookDetails,
+      sourceInformation: input.sourceInformation,
+      lastReviewedAt: parseOptionalDate(input.lastReviewedAt),
       shortDescription: input.shortDescription,
       description: input.description,
+      recommendationReason: input.recommendationReason,
+      features: input.features,
+      pros: input.pros,
+      cons: input.cons,
+      useCases: input.useCases,
+      targetAudience: input.targetAudience,
+      considerations: input.considerations,
     });
   }
 
   const prevSlug = existing.slug;
   const affiliateUrl = input.affiliate?.url?.trim() ?? "";
+  await assertAffiliateActivationAllowed(
+    Boolean(affiliateUrl && input.affiliate?.isActive)
+  );
   const affiliateChanged =
     affiliateUrl !== existing.affiliate.url ||
     Boolean(input.affiliate?.isActive) !== existing.affiliate.isActive;
@@ -596,6 +744,10 @@ export async function updateProduct(
   existing.name = input.name;
   existing.slug = nextSlug;
   existing.brand = input.brand;
+  existing.productType = input.productType;
+  existing.bookDetails = input.bookDetails;
+  existing.sourceInformation = input.sourceInformation;
+  existing.lastReviewedAt = parseOptionalDate(input.lastReviewedAt);
   existing.shortDescription = input.shortDescription;
   existing.description = input.description;
   existing.categoryId = new mongoose.Types.ObjectId(input.categoryId);
@@ -692,8 +844,21 @@ export async function transitionProductStatus(
       slug: doc.slug,
       categoryId: doc.categoryId,
       mainImageId: doc.mainImageId,
+      imageIds: doc.imageIds,
+      seo: { socialImageId: doc.seo?.socialImageId ?? null },
+      productType: doc.productType,
+      bookDetails: doc.bookDetails,
+      sourceInformation: doc.sourceInformation,
+      lastReviewedAt: doc.lastReviewedAt,
       shortDescription: doc.shortDescription,
       description: doc.description,
+      recommendationReason: doc.recommendationReason,
+      features: doc.features,
+      pros: doc.pros,
+      cons: doc.cons,
+      useCases: doc.useCases,
+      targetAudience: doc.targetAudience,
+      considerations: doc.considerations,
     });
     if (!doc.publishedAt) {
       doc.publishedAt = new Date();
@@ -743,6 +908,10 @@ export async function duplicateProductAsDraft(
     name: `${source.name} (Copy)`,
     slug: copySlug.slice(0, 140),
     brand: source.brand,
+    productType: source.productType,
+    bookDetails: source.bookDetails,
+    sourceInformation: source.sourceInformation,
+    lastReviewedAt: source.lastReviewedAt,
     shortDescription: source.shortDescription,
     description: source.description,
     categoryId: source.categoryId,

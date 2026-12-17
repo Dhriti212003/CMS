@@ -1,6 +1,8 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
 import {
+  AMAZON_PROGRAM_STATUSES,
   HOMEPAGE_SECTION_TYPES,
+  type AmazonProgramStatus,
   type HomepageSectionType,
 } from "@/config/constants";
 
@@ -61,9 +63,12 @@ export interface ISiteSettings extends Document {
     privacyPolicy: string;
     termsAndConditions: string;
     affiliateDisclosure: string;
+    methodology: string;
   };
+  legalReviewedAt: Date | null;
   affiliateSettings: {
     affiliateEnabled: boolean;
+    amazonProgramStatus: AmazonProgramStatus;
     disclosureShort: string;
     ctaLabel: string;
   };
@@ -222,13 +227,20 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       privacyPolicy: { type: String, default: "" },
       termsAndConditions: { type: String, default: "" },
       affiliateDisclosure: { type: String, default: "" },
+      methodology: { type: String, default: "" },
     },
+    legalReviewedAt: { type: Date, default: null },
     affiliateSettings: {
       affiliateEnabled: { type: Boolean, default: false },
+      amazonProgramStatus: {
+        type: String,
+        enum: AMAZON_PROGRAM_STATUSES,
+        default: "NOT_ENROLLED",
+      },
       disclosureShort: {
         type: String,
         default:
-          "As an Amazon Associate I earn from qualifying purchases. We only recommend products we believe offer genuine everyday value.",
+          "We are not yet enrolled in the Amazon Associates programme. If our application is accepted and approved, eligible links may earn a commission at no extra cost to you.",
         trim: true,
       },
       ctaLabel: {

@@ -8,7 +8,10 @@ import { ProductModel } from "../src/modules/products/model";
 import { CategoryModel } from "../src/modules/categories/model";
 import { CollectionModel } from "../src/modules/collections/model";
 import { ArticleModel } from "../src/modules/articles/model";
-import { processAndUploadMedia } from "../src/modules/media/service";
+import {
+  processAndUploadMedia,
+  verifyMediaRights,
+} from "../src/modules/media/service";
 import { createCategory } from "../src/modules/categories/service";
 import { createProduct } from "../src/modules/products/service";
 import { createCollection } from "../src/modules/collections/service";
@@ -159,16 +162,32 @@ async function run(): Promise<void> {
       secondary: p.secondary,
       variant,
     });
-    return processAndUploadMedia({
+    const uploaded = await processAndUploadMedia({
       buffer: png,
       originalFileName: `${name}.png`,
       mimeType: "image/png",
+      title: `Sample original artwork: ${name}`,
       altText: alt,
       source: SAMPLE_SOURCE,
-      licenseInformation: "Original generated artwork for local development sample content.",
+      creator: "Site editorial team (original generated sample artwork)",
+      licenseType: "ORIGINAL_WORK",
+      licenseInformation:
+        "Original generated artwork created for Clearly labeled local development sample content.",
+      attributionRequirements: "None required for this original sample artwork.",
+      commercialUse: "ALLOWED",
+      assetType: "ORIGINAL_GRAPHIC",
       variant: "product",
       actor,
     });
+    return verifyMediaRights(
+      uploaded._id,
+      {
+        status: "VERIFIED",
+        verificationNotes:
+          "Sample-only original generated graphic. Not real product photography and excluded from genuine readiness counts.",
+      },
+      actor
+    );
   }
 
   console.log("Creating sample categories...");
@@ -348,6 +367,17 @@ async function run(): Promise<void> {
         name: spec.name,
         slug: spec.slug,
         brand: spec.brand,
+        productType: "GENERAL",
+        bookDetails: {
+          author: "",
+          genre: "",
+          edition: "",
+          isbn: "",
+          readingPreferences: "",
+        },
+        sourceInformation:
+          "Clearly labeled local development sample content. This is not genuine product research or a recommendation for real purchase decisions.",
+        lastReviewedAt: new Date().toISOString().slice(0, 10),
         shortDescription: spec.shortDescription,
         description: spec.description,
         categoryId: spec.categoryId,

@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { MediaModel, type IMedia } from "./model";
 
 export interface StoreMediaPayload {
+  title: string;
   originalFileName: string;
   fileName: string;
   data: Buffer;
@@ -13,7 +14,18 @@ export interface StoreMediaPayload {
   height: number;
   altText: string;
   source: string;
+  sourceUrl: string;
+  creator: string;
+  licenseType: string;
+  licenseUrl: string;
   licenseInformation: string;
+  attributionRequirements: string;
+  commercialUse: string;
+  assetType: string;
+  verificationStatus: string;
+  verificationNotes: string;
+  verifiedBy: string | null;
+  verifiedAt: Date | null;
   uploadedBy: string;
 }
 

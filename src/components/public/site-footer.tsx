@@ -127,6 +127,14 @@ export function SiteFooter({
               </li>
               <li>
                 <Link
+                  href="/methodology"
+                  className="hover:text-[var(--accent-primary)]"
+                >
+                  Editorial Methodology
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/affiliate-disclosure"
                   className="hover:text-[var(--accent-primary)]"
                 >

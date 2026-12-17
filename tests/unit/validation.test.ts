@@ -146,14 +146,102 @@ describe("validation schemas", () => {
     expect(updateProfileSchema.safeParse({ name: "A" }).success).toBe(false);
   });
 
+  it("validates product types, optional book details, and ISBN checksums", () => {
+    const parsedGeneral = productPayloadSchema.safeParse({
+      name: "Bamboo Desk Organizer",
+      shortDescription: "Keeps stationery and cables neat on a small desk.",
+      description:
+        "A compact organizer that keeps stationery, cables, and notes in one reachable spot on your desk.",
+      categoryId: validId,
+    });
+    expect(parsedGeneral.success).toBe(true);
+    if (parsedGeneral.success) {
+      expect(parsedGeneral.data.productType).toBe("GENERAL");
+      expect(parsedGeneral.data.bookDetails.isbn).toBe("");
+      expect(parsedGeneral.data.sourceInformation).toBe("");
+    }
+
+    const validBook = productPayloadSchema.safeParse({
+      name: "The Test Book",
+      productType: "BOOK",
+      bookDetails: {
+        author: "A. Writer",
+        genre: "Essays",
+        edition: "First",
+        isbn: "978-0-306-40615-7",
+        readingPreferences: "Best for readers who enjoy short reflective essays.",
+      },
+      sourceInformation: "Publisher description and original editorial notes.",
+      lastReviewedAt: "2026-01-15",
+      shortDescription: "A readable essay collection chosen for short reading sessions.",
+      description:
+        "A thoughtful essay collection that suits readers looking for concise, reflective pieces with clear themes.",
+      categoryId: validId,
+    });
+    expect(validBook.success).toBe(true);
+
+    expect(
+      productPayloadSchema.safeParse({
+        name: "Bad ISBN Book",
+        productType: "BOOK",
+        bookDetails: { isbn: "978-0-306-40615-8" },
+        shortDescription: "A readable essay collection chosen for short sessions.",
+        description:
+          "A thoughtful essay collection that suits readers looking for concise reflective pieces with clear themes.",
+        categoryId: validId,
+      }).success
+    ).toBe(false);
+  });
+
   it("validates affiliate settings and per-product affiliate payloads", () => {
+    // Truthful pre-enrollment defaults are accepted with CTAs disabled
     expect(
       updateAffiliateSettingsSchema.safeParse({
         affiliateEnabled: false,
+        disclosureShort:
+          "We are not yet enrolled. If our application is accepted, eligible links may earn a commission.",
+        ctaLabel: "View on Amazon",
+      }).success
+    ).toBe(true);
+
+    // Enabling before enrollment is rejected
+    expect(
+      updateAffiliateSettingsSchema.safeParse({
+        affiliateEnabled: true,
+        amazonProgramStatus: "NOT_ENROLLED",
+        disclosureShort:
+          "We are not yet enrolled. If our application is accepted, eligible links may earn a commission.",
+        ctaLabel: "View on Amazon",
+      }).success
+    ).toBe(false);
+
+    // Present-tense earnings claims before enrollment are rejected
+    expect(
+      updateAffiliateSettingsSchema.safeParse({
+        affiliateEnabled: false,
+        amazonProgramStatus: "NOT_ENROLLED",
+        disclosureShort: "As an Amazon Associate I earn from qualifying purchases.",
+        ctaLabel: "View on Amazon",
+      }).success
+    ).toBe(false);
+
+    // Enrollment requires the official disclosure and permits activation
+    expect(
+      updateAffiliateSettingsSchema.safeParse({
+        affiliateEnabled: true,
+        amazonProgramStatus: "ENROLLED",
         disclosureShort: "As an Amazon Associate I earn from qualifying purchases.",
         ctaLabel: "View on Amazon",
       }).success
     ).toBe(true);
+    expect(
+      updateAffiliateSettingsSchema.safeParse({
+        affiliateEnabled: false,
+        amazonProgramStatus: "ENROLLED",
+        disclosureShort: "We may earn a commission from links.",
+        ctaLabel: "View on Amazon",
+      }).success
+    ).toBe(false);
 
     expect(updateProductAffiliateSchema.safeParse({ url: "https://amzn.to/abc123", isActive: true }).success).toBe(
       true
@@ -163,8 +251,22 @@ describe("validation schemas", () => {
     );
   });
 
-  it("validates media metadata updates", () => {
+  it("validates media metadata and rights updates", () => {
     expect(updateMediaSchema.safeParse({ altText: "A wooden desk organizer" }).success).toBe(true);
     expect(updateMediaSchema.safeParse({ altText: "x".repeat(400) }).success).toBe(false);
+    expect(
+      updateMediaSchema.safeParse({
+        source: "Original photography",
+        creator: "Site editor",
+        licenseType: "ORIGINAL_WORK",
+        commercialUse: "ALLOWED",
+        assetType: "ORIGINAL_PHOTOGRAPHY",
+      }).success
+    ).toBe(true);
+    expect(
+      updateMediaSchema.safeParse({
+        sourceUrl: "javascript:alert(1)",
+      }).success
+    ).toBe(false);
   });
 });

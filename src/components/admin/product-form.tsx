@@ -46,6 +46,28 @@ export function ProductForm({
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [brand, setBrand] = useState(initial?.brand ?? "");
+  const [productType, setProductType] = useState<"GENERAL" | "BOOK">(
+    initial?.productType ?? "GENERAL"
+  );
+  const [bookAuthor, setBookAuthor] = useState(
+    initial?.bookDetails?.author ?? ""
+  );
+  const [bookGenre, setBookGenre] = useState(
+    initial?.bookDetails?.genre ?? ""
+  );
+  const [bookEdition, setBookEdition] = useState(
+    initial?.bookDetails?.edition ?? ""
+  );
+  const [bookIsbn, setBookIsbn] = useState(initial?.bookDetails?.isbn ?? "");
+  const [readingPreferences, setReadingPreferences] = useState(
+    initial?.bookDetails?.readingPreferences ?? ""
+  );
+  const [sourceInformation, setSourceInformation] = useState(
+    initial?.sourceInformation ?? ""
+  );
+  const [lastReviewedAt, setLastReviewedAt] = useState(
+    initial?.lastReviewedAt ? initial.lastReviewedAt.slice(0, 10) : ""
+  );
   const [shortDescription, setShortDescription] = useState(
     initial?.shortDescription ?? ""
   );
@@ -130,6 +152,16 @@ export function ProductForm({
         name,
         slug: slug || slugify(name),
         brand,
+        productType,
+        bookDetails: {
+          author: bookAuthor,
+          genre: bookGenre,
+          edition: bookEdition,
+          isbn: bookIsbn,
+          readingPreferences,
+        },
+        sourceInformation,
+        lastReviewedAt: lastReviewedAt || null,
         shortDescription,
         description,
         categoryId,
@@ -380,6 +412,116 @@ export function ProductForm({
             </CardContent>
           </Card>
 
+          {/* Content Type, Book Details & Source */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Content Type & Source</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="prod-type">Product type</Label>
+                  <Select
+                    id="prod-type"
+                    value={productType}
+                    onChange={(e) =>
+                      setProductType(e.target.value === "BOOK" ? "BOOK" : "GENERAL")
+                    }
+                    className="mt-1.5"
+                  >
+                    <option value="GENERAL">General product</option>
+                    <option value="BOOK">Book</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="prod-reviewed">Last reviewed date</Label>
+                  <Input
+                    id="prod-reviewed"
+                    type="date"
+                    value={lastReviewedAt}
+                    onChange={(e) => setLastReviewedAt(e.target.value)}
+                    className="mt-1.5"
+                  />
+                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                    Set only after an editor has actually reviewed this entry.
+                  </p>
+                </div>
+              </div>
+
+              {productType === "BOOK" && (
+                <div className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/40 p-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="book-author">Author *</Label>
+                    <Input
+                      id="book-author"
+                      value={bookAuthor}
+                      onChange={(e) => setBookAuthor(e.target.value)}
+                      placeholder="e.g. James Clear"
+                      className="mt-1.5"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="book-genre">Genre *</Label>
+                    <Input
+                      id="book-genre"
+                      value={bookGenre}
+                      onChange={(e) => setBookGenre(e.target.value)}
+                      placeholder="e.g. Self-improvement, personal habits"
+                      className="mt-1.5"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="book-edition">Edition (optional)</Label>
+                    <Input
+                      id="book-edition"
+                      value={bookEdition}
+                      onChange={(e) => setBookEdition(e.target.value)}
+                      placeholder="e.g. 2nd edition, paperback"
+                      className="mt-1.5"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="book-isbn">ISBN (optional)</Label>
+                    <Input
+                      id="book-isbn"
+                      value={bookIsbn}
+                      onChange={(e) => setBookIsbn(e.target.value)}
+                      placeholder="ISBN-10 or ISBN-13"
+                      className="mt-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="book-prefs">
+                      Reading preferences / who should read it *
+                    </Label>
+                    <Textarea
+                      id="book-prefs"
+                      value={readingPreferences}
+                      onChange={(e) => setReadingPreferences(e.target.value)}
+                      placeholder="Reading level, style, themes, and what kind of reader will get the most from it..."
+                      className="mt-1.5"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <Label htmlFor="prod-source">Information source / basis *</Label>
+                <Textarea
+                  id="prod-source"
+                  value={sourceInformation}
+                  onChange={(e) => setSourceInformation(e.target.value)}
+                  placeholder="Explain how this recommendation was researched (e.g. editor evaluation, official specifications, reader feedback). Do not invent testing or purchase claims."
+                  className="mt-1.5"
+                />
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Required to publish. Prices, ratings, and review counts are not
+                  required and must never be fabricated.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Recommendation Details */}
           <Card>
             <CardHeader>
@@ -543,7 +685,7 @@ export function ProductForm({
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-xs text-[var(--text-muted)]">
-                Publishing requires a name, slug, category, main image, and descriptions. Affiliate links are optional.
+                Publishing requires complete original editorial fields, a source/basis note, a last-reviewed date, and verified commercial-use images. Affiliate links are optional.
               </p>
               <div className="flex flex-col gap-2">
                 <Button

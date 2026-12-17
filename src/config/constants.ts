@@ -7,6 +7,53 @@ export type AdminRole = (typeof ADMIN_ROLES)[number];
 export const USER_STATUSES = ["ACTIVE", "DISABLED"] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+export const ASSET_TYPES = [
+  "ORIGINAL_PHOTOGRAPHY",
+  "LICENSED_STOCK",
+  "AUTHORIZED_PRODUCT_IMAGE",
+  "ORIGINAL_GRAPHIC",
+  "DECORATIVE_3D_ASSET",
+  "AMAZON_PROVIDED_CONTENT",
+] as const;
+export type AssetType = (typeof ASSET_TYPES)[number];
+
+export const MEDIA_LICENSE_TYPES = [
+  "UNKNOWN",
+  "ORIGINAL_WORK",
+  "PUBLIC_DOMAIN",
+  "CC0",
+  "CC_BY",
+  "CC_BY_SA",
+  "COMMERCIAL_LICENSE",
+  "AUTHORIZED_PERMISSION",
+] as const;
+export type MediaLicenseType = (typeof MEDIA_LICENSE_TYPES)[number];
+
+export const COMMERCIAL_USE_STATUSES = [
+  "ALLOWED",
+  "PROHIBITED",
+  "UNKNOWN",
+] as const;
+export type CommercialUseStatus = (typeof COMMERCIAL_USE_STATUSES)[number];
+
+export const MEDIA_VERIFICATION_STATUSES = [
+  "PENDING",
+  "VERIFIED",
+  "REJECTED",
+] as const;
+export type MediaVerificationStatus =
+  (typeof MEDIA_VERIFICATION_STATUSES)[number];
+
+export const PRODUCT_TYPES = ["GENERAL", "BOOK"] as const;
+export type ProductType = (typeof PRODUCT_TYPES)[number];
+
+export const AMAZON_PROGRAM_STATUSES = [
+  "NOT_ENROLLED",
+  "APPLIED",
+  "ENROLLED",
+] as const;
+export type AmazonProgramStatus = (typeof AMAZON_PROGRAM_STATUSES)[number];
+
 export const MEDIA_CONSTRAINTS = {
   MAX_UPLOAD_BYTES: 5 * 1024 * 1024, // 5 MB
   MAX_PROCESSED_WIDTH: 1600,

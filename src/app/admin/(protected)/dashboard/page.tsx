@@ -9,8 +9,10 @@ import {
   Home,
   ExternalLink,
   AlertTriangle,
+  ShieldCheck,
 } from "lucide-react";
 import { getAdminDashboardOverview } from "@/modules/dashboard/service";
+import { getAmazonReadinessSnapshot } from "@/modules/readiness/service";
 import { formatBytes, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -18,7 +20,10 @@ import { StatusBadge } from "@/components/shared/status-badge";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const data = await getAdminDashboardOverview();
+  const [data, readiness] = await Promise.all([
+    getAdminDashboardOverview(),
+    getAmazonReadinessSnapshot(),
+  ]);
   const { stats } = data;
 
   const metricCards = [
@@ -104,6 +109,42 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      <Link href="/admin/readiness" className="group block">
+        <Card className="transition-colors group-hover:border-[var(--accent-primary)]">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+            <div className="flex items-start gap-3">
+              <ShieldCheck
+                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-medium">Amazon Associates readiness</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {readiness.checklist.passed}/{readiness.checklist.total} preparation
+                  checks passing · {readiness.blockers.length} remaining gap(s) ·{" "}
+                  {readiness.contentCounts.genuinePublishedProducts} genuine published
+                  product(s)
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Internal checklist only; not an approval prediction.
+                </p>
+              </div>
+            </div>
+            <span
+              className={
+                readiness.overallStatus === "PREPARED_FOR_MANUAL_APPLICATION"
+                  ? "rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800"
+                  : "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900"
+              }
+            >
+              {readiness.overallStatus === "PREPARED_FOR_MANUAL_APPLICATION"
+                ? "Prepared for manual review"
+                : "Not ready — gaps remain"}
+            </span>
+          </CardContent>
+        </Card>
+      </Link>
 
       {/* Database Stats Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

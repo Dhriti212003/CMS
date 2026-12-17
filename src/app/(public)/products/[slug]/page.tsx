@@ -264,7 +264,80 @@ export default async function ProductDetailPage({
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)] sm:text-base">
                 {product.description}
               </p>
+              {(product.sourceInformation || product.lastReviewedAt) && (
+                <div className="mt-4 space-y-1 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--text-muted)]">
+                  {product.sourceInformation && (
+                    <p>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        Research basis:
+                      </span>{" "}
+                      {product.sourceInformation}
+                    </p>
+                  )}
+                  {product.lastReviewedAt && (
+                    <p>Last reviewed: {formatDate(product.lastReviewedAt)}</p>
+                  )}
+                </div>
+              )}
             </section>
+
+            {product.productType === "BOOK" && (
+              <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6">
+                <h2 className="font-serif text-2xl font-semibold">Book details</h2>
+                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                  {product.bookDetails.author && (
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        Author
+                      </dt>
+                      <dd className="mt-0.5 text-[var(--text-primary)]">
+                        {product.bookDetails.author}
+                      </dd>
+                    </div>
+                  )}
+                  {product.bookDetails.genre && (
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        Genre
+                      </dt>
+                      <dd className="mt-0.5 text-[var(--text-primary)]">
+                        {product.bookDetails.genre}
+                      </dd>
+                    </div>
+                  )}
+                  {product.bookDetails.edition && (
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        Edition
+                      </dt>
+                      <dd className="mt-0.5 text-[var(--text-primary)]">
+                        {product.bookDetails.edition}
+                      </dd>
+                    </div>
+                  )}
+                  {product.bookDetails.isbn && (
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        ISBN
+                      </dt>
+                      <dd className="mt-0.5 text-[var(--text-primary)]">
+                        {product.bookDetails.isbn}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                {product.bookDetails.readingPreferences && (
+                  <div className="mt-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      Reading preferences & suitability
+                    </h3>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
+                      {product.bookDetails.readingPreferences}
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
 
             {(product.pros.length > 0 || product.cons.length > 0) && (
               <section className="grid gap-5 sm:grid-cols-2">

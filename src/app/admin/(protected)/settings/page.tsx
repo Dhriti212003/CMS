@@ -61,6 +61,9 @@ export default function AdminSettingsPage() {
             canonicalBaseUrl: settings.seoDefaults.canonicalBaseUrl,
           },
           legalContent: settings.legalContent,
+          legalReviewedAt: settings.legalReviewedAt
+            ? settings.legalReviewedAt.slice(0, 10)
+            : null,
           featureFlags: settings.featureFlags,
           version: settings.version,
         }),
@@ -566,6 +569,28 @@ export default function AdminSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="max-w-xs">
+            <Label htmlFor="set-legal-reviewed">Legal review date</Label>
+            <Input
+              id="set-legal-reviewed"
+              type="date"
+              value={
+                settings.legalReviewedAt
+                  ? settings.legalReviewedAt.slice(0, 10)
+                  : ""
+              }
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  legalReviewedAt: e.target.value || null,
+                })
+              }
+              className="mt-1.5"
+            />
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              Record when a human last reviewed the trust and legal pages.
+            </p>
+          </div>
           <div>
             <Label>About page content</Label>
             <Textarea
@@ -637,6 +662,22 @@ export default function AdminSettingsPage() {
                   legalContent: {
                     ...settings.legalContent,
                     termsAndConditions: e.target.value,
+                  },
+                })
+              }
+              className="mt-1.5 min-h-[110px] font-mono text-xs"
+            />
+          </div>
+          <div>
+            <Label>Editorial methodology page content</Label>
+            <Textarea
+              value={settings.legalContent.methodology}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  legalContent: {
+                    ...settings.legalContent,
+                    methodology: e.target.value,
                   },
                 })
               }

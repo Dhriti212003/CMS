@@ -14,7 +14,9 @@
     "seed:admins": "tsx scripts/seed-admins.ts",
     "seed:settings": "tsx scripts/seed-settings.ts",
     "seed:dev": "tsx scripts/seed-development-data.ts",
-    "seed:dev:clean": "tsx scripts/seed-development-data.ts --clean"
+    "seed:dev:clean": "tsx scripts/seed-development-data.ts --clean",
+    "backfill:readiness": "tsx scripts/backfill-readiness-data.ts",
+    "seed:taxonomy": "tsx scripts/seed-starter-taxonomy.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.3",

@@ -1,5 +1,18 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
-import { CONTENT_STATUSES, type ContentStatus } from "@/config/constants";
+import {
+  CONTENT_STATUSES,
+  PRODUCT_TYPES,
+  type ContentStatus,
+  type ProductType,
+} from "@/config/constants";
+
+export interface IProductBookDetails {
+  author: string;
+  genre: string;
+  edition: string;
+  isbn: string;
+  readingPreferences: string;
+}
 
 export interface IProductAffiliate {
   url: string;
@@ -18,6 +31,10 @@ export interface IProduct extends Document {
   name: string;
   slug: string;
   brand: string;
+  productType: ProductType;
+  bookDetails: IProductBookDetails;
+  sourceInformation: string;
+  lastReviewedAt: Date | null;
   shortDescription: string;
   description: string;
   categoryId: mongoose.Types.ObjectId;
@@ -70,6 +87,34 @@ const ProductSchema = new Schema<IProduct>(
       default: "",
       trim: true,
       maxlength: 100,
+    },
+    productType: {
+      type: String,
+      enum: PRODUCT_TYPES,
+      default: "GENERAL",
+      index: true,
+    },
+    bookDetails: {
+      author: { type: String, default: "", trim: true, maxlength: 200 },
+      genre: { type: String, default: "", trim: true, maxlength: 120 },
+      edition: { type: String, default: "", trim: true, maxlength: 120 },
+      isbn: { type: String, default: "", trim: true, maxlength: 20 },
+      readingPreferences: {
+        type: String,
+        default: "",
+        trim: true,
+        maxlength: 1000,
+      },
+    },
+    sourceInformation: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 2000,
+    },
+    lastReviewedAt: {
+      type: Date,
+      default: null,
     },
     shortDescription: {
       type: String,

@@ -49,6 +49,20 @@ Optional sample content for visual review:
 npm.cmd run seed:dev
 ```
 
+For existing local databases that predate the media-rights/editorial-readiness schema, backfill generated sample graphics and sample product fields without inventing genuine content or a legal review date:
+
+```powershell
+npm.cmd run backfill:readiness
+```
+
+Create the three focus starter categories as inactive drafts:
+
+```powershell
+npm.cmd run seed:taxonomy
+```
+
+Books, Gifts, and Home Decor remain inactive until genuine, independently researched recommendations exist. Amazon-provided content is rejected from MongoDB binary storage and must never be fabricated or cached.
+
 To reset development content before reseeding:
 
 ```powershell
@@ -95,9 +109,10 @@ Verified results for the completed baseline:
 
 - TypeScript: passed
 - ESLint: passed
-- Vitest: 4 files, 36 tests passed
-- Production build: 30 routes generated
-- Playwright: 9 tests passed
+- Vitest: 5 files, 42 tests passed
+- Production build: clean build, 31 static pages generated
+- Playwright full E2E: 10 tests passed
+- Local readiness snapshot: database-backed, `NOT_READY` with explicit genuine-content, trust/legal, SEO/domain, contact, and sample-content gaps (sample content excluded from genuine counts)
 
 ## 7. Common Tasks
 

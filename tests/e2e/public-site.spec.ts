@@ -35,6 +35,7 @@ test.describe("public website", () => {
       "/privacy-policy",
       "/terms-and-conditions",
       "/affiliate-disclosure",
+      "/methodology",
     ];
 
     for (const route of routes) {
@@ -54,7 +55,10 @@ test.describe("public website", () => {
     await expect(
       page.getByRole("heading", { name: /Sample Bamboo Desk Organizer/i }).first()
     ).toBeVisible();
-    await expect(page.getByText(/As an Amazon Associate/i).first()).toBeVisible();
+    await expect(
+      page.locator("body")
+    ).toContainText(/not yet enrolled|Amazon Associates programme/i);
+    expect(await page.locator('a[rel*="sponsored"]').count()).toBe(0);
 
     await page.goto("/categories/sample-desk-essentials");
     await expect(

@@ -9,6 +9,9 @@ This project is not deployed or hosted as part of the current scope. This runboo
 npm.cmd run seed:settings
 npm.cmd run seed:admins
 npm.cmd run seed:dev
+# Existing databases generated before readiness fields existed:
+npm.cmd run backfill:readiness
+npm.cmd run seed:taxonomy
 npm.cmd run dev
 ```
 
@@ -48,7 +51,7 @@ if ($c) { "Port 3000 busy: PID $($c.OwningProcess)" } else { "Port 3000 free" }
 npx.cmd playwright test --reporter=line
 ```
 
-Expected: typecheck/lint clean, 36 Vitest tests pass, build generates 30 routes, 9 Playwright tests pass.
+Expected: typecheck/lint clean, 42 Vitest tests pass, build succeeds with 31 static pages generated, and 10 Playwright tests pass. Check `/admin/readiness` after seeding: local sample data may legitimately leave status `NOT_READY` until genuine content and owner-supplied trust details exist.
 
 Admin auth stability check (when touching auth/session/navigation):
 
@@ -56,7 +59,7 @@ Admin auth stability check (when touching auth/session/navigation):
 npx.cmd playwright test tests/e2e/admin-workflow.spec.ts --repeat-each=3 --reporter=line
 ```
 
-Expected: 12 tests pass.
+Expected: 15 tests pass (5 tests × 3 repeats).
 
 ## 4. Seeding and Reset
 
@@ -66,6 +69,8 @@ Expected: 12 tests pass.
 | Create/update the two Super Admins from env | `npm.cmd run seed:admins` |
 | Seed sample public content | `npm.cmd run seed:dev` |
 | Clear and reseed sample content | `npm.cmd run seed:dev:clean` |
+| Backfill rights metadata for generated sample graphics, sample product fields, and truthful defaults without fabricating legal review | `npm.cmd run backfill:readiness` |
+| Create/update inactive Books, Gifts, and Home Decor starter categories | `npm.cmd run seed:taxonomy` |
 
 Never use production/real credentials in seed env for shared environments. Credentials live only in `.env` and are never committed.
 

@@ -75,7 +75,7 @@ Common error codes/statuses: `VALIDATION_ERROR` 400, `UNAUTHORIZED` 401, `FORBID
 | `/api/articles` | `GET` | — | Published buying guides |
 | `/api/articles/[slug]` | `GET` | — | Published article with sanitized content |
 | `/api/search` | `GET` | `q`, page/pagination params | Cross-entity search across products, categories, collections, and articles; regex-safe |
-| `/api/media/[id]` | `GET` | — | Serves media referenced by published content or public branding. Draft-only/unreferenced media is restricted to authenticated admins |
+| `/api/media/[id]` | `GET` | — | Serves media referenced by published content/public branding only when rights are `VERIFIED`, `commercialUse=ALLOWED`, and the asset is not `AMAZON_PROVIDED_CONTENT`; otherwise public requests receive 404. Admin previews remain available |
 | `/api/analytics/event` | `POST` | Event payload | First-party analytics event capture; validate and bound input; optional GA4 runs client-side when configured |
 
 ## Admin APIs
@@ -94,6 +94,7 @@ All routes below require a valid `SUPER_ADMIN` session. Admin content lists supp
 | Route | Methods | Purpose |
 | --- | --- | --- |
 | `/api/admin/dashboard` | `GET` | Content counts, media usage, recent activity, and admin summaries |
+| `/api/admin/readiness` | `GET` | Database-backed Amazon Associates readiness snapshot: genuine counts excluding `sample-*`, target progress, media rights summary, checklist/blockers, and non-prediction disclaimer |
 | `/api/admin/activity` | `GET` | Paginated/filterable activity history |
 | `/api/admin/storage` | `GET` | MongoDB media storage summary/usage |
 
@@ -101,8 +102,9 @@ All routes below require a valid `SUPER_ADMIN` session. Admin content lists supp
 
 | Route | Methods | Purpose |
 | --- | --- | --- |
-| `/api/admin/media` | `GET`, `POST` | List/search media; upload single/multiple images (Sharp validates magic bytes, resizes, converts to WebP, stores binary metadata) |
-| `/api/admin/media/[id]` | `GET`, `PATCH`, `DELETE` | Read metadata; edit alt text; delete only when unreferenced |
+| `/api/admin/media` | `GET`, `POST` | List/search media with `verificationStatus`/`assetType` filters and optional `includeReferences=1` for usage references; upload single/multiple images with rights metadata (Sharp validates magic bytes, resizes, converts to WebP, stores binary; uploads start `PENDING`; `AMAZON_PROVIDED_CONTENT` uploads are rejected) |
+| `/api/admin/media/[id]` | `GET`, `PATCH`, `DELETE` | Read metadata; edit alt text/rights metadata (changing rights metadata resets verification to `PENDING`); delete only when unreferenced |
+| `/api/admin/media/[id]/verify` | `POST` | Set rights verification `PENDING`, `VERIFIED`, or `REJECTED` with optional notes; `VERIFIED` requires complete source/creator/licence/commercial-use fields; records actor and timestamp |
 
 ### Categories
 
@@ -150,8 +152,8 @@ All routes below require a valid `SUPER_ADMIN` session. Admin content lists supp
 | Route | Methods | Purpose |
 | --- | --- | --- |
 | `/api/admin/homepage` | `GET`, `PATCH` | Read/save ordered homepage sections and picker selections |
-| `/api/admin/settings` | `GET`, `PATCH` | Read/save branding, social links, navigation, SEO defaults, legal content, feature flags |
-| `/api/admin/settings/affiliate` | `PATCH` | Update affiliate enable flag, disclosure, CTA label |
+| `/api/admin/settings` | `GET`, `PATCH` | Read/save branding, social links, navigation, SEO defaults, legal content (including methodology), `legalReviewedAt`, feature flags |
+| `/api/admin/settings/affiliate` | `PATCH` | Update `amazonProgramStatus` (`NOT_ENROLLED | APPLIED | ENROLLED`), affiliate enable flag, disclosure, CTA label; blocks activation before enrollment and enforces truthful pre-enrollment wording plus the official statement after enrollment |
 | `/api/admin/settings/analytics` | `PATCH` | Update analytics enable flag, GA4 ID, first-party counters flag |
 
 ### Affiliate
@@ -173,5 +175,9 @@ All routes below require a valid `SUPER_ADMIN` session. Admin content lists supp
 - Inactive categories are hidden from public navigation and listings, and products in inactive categories return 404 publicly.
 - Collections display only published products that are currently publicly visible, in the configured order.
 - Product publishing does not require an affiliate URL. When affiliate is disabled, links/CTAs are not emitted.
+- Publishing products, articles, collections, active categories, homepage/site images, and branding enforces media gates: every referenced image must exist, be `VERIFIED`, be `ALLOWED` for commercial use, and not be `AMAZON_PROVIDED_CONTENT`.
+- Publishing products also requires substantive original editorial fields (summary, overview, recommendation reason, features, strengths, limitations, use cases, target audience, considerations), source/basis information, a valid last-reviewed date, and book-specific fields for `BOOK` products. Affiliate link activation requires `affiliateSettings.amazonProgramStatus === "ENROLLED"`.
+- Products, guides, collections, and active categories named/referenced with `sample-*` slug records are excluded from genuine readiness counts and surfaced as sample-content gaps.
+- Readiness output is an internal checklist built from current DB records. It is not an Amazon approval probability, guarantee, or submission API.
 - Mutations log activity records with actor, action, resource type/id, description, and timestamp. Password values are never logged.
 - Authentication failures return a safe generic message; repeated failures are persisted in MongoDB rate-limit records and return a rate-limit message after the threshold.

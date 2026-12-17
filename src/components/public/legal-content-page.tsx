@@ -1,4 +1,5 @@
 import { sanitizeArticleHtml } from "@/lib/sanitize";
+import { formatDate } from "@/lib/utils";
 import { Breadcrumbs } from "./breadcrumbs";
 
 export function LegalContentPage({
@@ -7,12 +8,14 @@ export function LegalContentPage({
   html,
   crumbLabel,
   aside,
+  reviewedAt,
 }: {
   title: string;
   description?: string;
   html: string;
   crumbLabel: string;
   aside?: React.ReactNode;
+  reviewedAt?: string | null;
 }) {
   const safeHtml = sanitizeArticleHtml(html || "");
 
@@ -29,6 +32,11 @@ export function LegalContentPage({
         className="editorial-prose"
         dangerouslySetInnerHTML={{ __html: safeHtml }}
       />
+      {reviewedAt && (
+        <p className="mt-8 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--text-muted)]">
+          Last reviewed by our editorial team: {formatDate(reviewedAt)}
+        </p>
+      )}
       {aside}
     </div>
   );

@@ -24,6 +24,7 @@ import { logActivity } from "@/modules/activity/service";
 import { CategoryModel } from "@/modules/categories/model";
 import { SiteSettingsModel } from "@/modules/settings/model";
 import { UserModel } from "@/modules/users/model";
+import { assertMediaPublishable } from "@/modules/media/service";
 import { ArticleModel, type IArticle } from "./model";
 import type { ArticlePayloadInput } from "./validation";
 
@@ -246,6 +247,26 @@ export async function getPublicArticleBySlug(
   return serialized;
 }
 
+function extractInlineMediaIds(content: string): string[] {
+  const ids = new Set<string>();
+  const regex = /\/api\/media\/([a-fA-F0-9]{24})/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(content)) !== null) {
+    ids.add(match[1]);
+  }
+  return Array.from(ids);
+}
+
+async function assertArticleMediaPublishable(
+  featuredImageId: string | mongoose.Types.ObjectId | null | undefined,
+  content: string
+): Promise<void> {
+  await assertMediaPublishable(
+    [featuredImageId ?? null, ...extractInlineMediaIds(content)],
+    "Published article"
+  );
+}
+
 export async function createArticle(
   input: ArticlePayloadInput,
   actor: AuthenticatedAdmin
@@ -263,6 +284,12 @@ export async function createArticle(
 
   const sanitizedContent = sanitizeArticleHtml(input.content);
   const status: ContentStatus = input.status ?? "DRAFT";
+  if (status === "PUBLISHED") {
+    await assertArticleMediaPublishable(
+      input.featuredImageId,
+      sanitizedContent
+    );
+  }
 
   const created = await ArticleModel.create({
     title: input.title,
@@ -340,11 +367,18 @@ export async function updateArticle(
 
   const prevSlug = doc.slug;
   const nextStatus = input.status ?? doc.status;
+  const sanitizedNextContent = sanitizeArticleHtml(input.content);
+  if (nextStatus === "PUBLISHED") {
+    await assertArticleMediaPublishable(
+      input.featuredImageId,
+      sanitizedNextContent
+    );
+  }
 
   doc.title = input.title;
   doc.slug = nextSlug;
   doc.excerpt = input.excerpt;
-  doc.content = sanitizeArticleHtml(input.content);
+  doc.content = sanitizedNextContent;
   doc.featuredImageId = input.featuredImageId
     ? new mongoose.Types.ObjectId(input.featuredImageId)
     : null;
@@ -397,8 +431,9 @@ export async function transitionArticleStatus(
     throw new NotFoundError("Article not found.");
   }
 
-  if (targetStatus === "PUBLISHED" && !doc.publishedAt) {
-    doc.publishedAt = new Date();
+  if (targetStatus === "PUBLISHED") {
+    await assertArticleMediaPublishable(doc.featuredImageId, doc.content);
+    if (!doc.publishedAt) doc.publishedAt = new Date();
   }
   doc.status = targetStatus;
   doc.updatedBy = new mongoose.Types.ObjectId(actor.id);

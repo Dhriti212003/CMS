@@ -22,6 +22,7 @@ export default async function PrivacyPolicyPage() {
       title="Privacy Policy"
       html={settings.legalContent.privacyPolicy}
       crumbLabel="Privacy Policy"
+      reviewedAt={settings.legalReviewedAt}
     />
   );
 }

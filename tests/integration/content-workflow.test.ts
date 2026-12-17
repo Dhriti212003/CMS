@@ -8,7 +8,12 @@ import {
 } from "./helpers";
 import type { AuthenticatedAdmin } from "@/lib/authorization";
 import { ConflictError, NotFoundError } from "@/lib/errors";
-import { processAndUploadMedia, deleteMediaSafely, getMediaReferences } from "@/modules/media/service";
+import {
+  processAndUploadMedia,
+  verifyMediaRights,
+  deleteMediaSafely,
+  getMediaReferences,
+} from "@/modules/media/service";
 import { createCategory, updateCategory, deleteCategorySafely, listActiveCategories } from "@/modules/categories/service";
 import {
   createProduct,
@@ -54,21 +59,44 @@ async function makePng(width = 800, height = 600): Promise<Buffer> {
     .toBuffer();
 }
 
-async function uploadTestImage(name = "test-image.png") {
-  return processAndUploadMedia({
+async function uploadTestImage(name = "test-image.png", verified = true) {
+  const media = await processAndUploadMedia({
     buffer: await makePng(),
     originalFileName: name,
     mimeType: "image/png",
+    title: `Test fixture image ${name}`,
     altText: "Test image alt text",
-    source: "Test fixture",
+    source: "Test fixture original artwork",
+    creator: "Test fixture creator",
+    licenseType: "ORIGINAL_WORK",
+    licenseInformation: "Test fixture created for automated tests.",
+    commercialUse: "ALLOWED",
+    assetType: "ORIGINAL_GRAPHIC",
     actor,
   });
+  if (!verified) return media;
+  return verifyMediaRights(
+    media._id,
+    { status: "VERIFIED", verificationNotes: "Test fixture rights verified." },
+    actor
+  );
 }
 
 function productInput(overrides: Partial<ProductPayloadInput> = {}): ProductPayloadInput {
   const base: ProductPayloadInput = {
     name: "Test Desk Organizer",
     brand: "",
+    productType: "GENERAL",
+    bookDetails: {
+      author: "",
+      genre: "",
+      edition: "",
+      isbn: "",
+      readingPreferences: "",
+    },
+    sourceInformation:
+      "Test fixture based on the creator's original desk setup notes and stated specifications.",
+    lastReviewedAt: "2026-01-15T00:00:00.000Z",
     shortDescription: "Keeps stationery and cables tidy on a small desk.",
     description:
       "A compact organizer that keeps stationery, charging cables, and notes together on a compact desk.",
@@ -77,7 +105,8 @@ function productInput(overrides: Partial<ProductPayloadInput> = {}): ProductPayl
     tags: ["desk"],
     mainImageId: null,
     imageIds: [],
-    recommendationReason: "Simple everyday utility.",
+    recommendationReason:
+      "Simple everyday utility for keeping a compact desk tidy without extra storage furniture.",
     features: ["Feature one"],
     benefits: ["Benefit one"],
     pros: ["Easy to place"],

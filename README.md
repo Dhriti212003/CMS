@@ -9,7 +9,11 @@ A zero-cost, full-stack affiliate product discovery and editorial CMS for useful
 - MongoDB + Mongoose persistence with WebP media stored in MongoDB Binary storage.
 - Auth.js v5 credentials authentication with bcrypt password hashing, JWT sessions, `sessionVersion` invalidation, rate-limited login, and middleware protection.
 - Optimistic concurrency (`version`) for editable content and safe reference-checked deletes.
-- Affiliate functionality disabled by default; Amazon HTTPS URLs and visibility can be enabled later without code changes.
+- Affiliate functionality disabled by default; Amazon HTTPS URLs and visibility can be enabled only after the settings record enrollment/approval, with official wording enforced after enrollment and truthful future/conditional wording required before it.
+- Media rights verification workflow: source, creator, licence, commercial-use permission, asset type, verification notes/actor/date, publication gating, and a searchable Image Source & Rights Register with usage references. Amazon-provided content is rejected from MongoDB binary storage.
+- Original editorial readiness: General/Book product types with validated book details and ISBN checksums, source/basis information, last-reviewed dates, and publication gates requiring substantive original editorial fields plus verified commercial-use images.
+- Database-backed Amazon Associates readiness dashboard at `/admin/readiness` showing genuine counts excluding `sample-*` entries, media-rights status, trust/legal gaps, SEO/link checks, and explicit non-prediction disclaimer.
+- Truthful trust and legal foundations including `/methodology`, factual editorial review date, pre-enrollment affiliate disclosure, and inactive Books/Gifts/Home Decor starter categories awaiting genuine content.
 - Vitest unit/integration tests and Playwright E2E tests against a production build.
 
 ## Technology Stack
@@ -38,6 +42,10 @@ npm.cmd run seed:settings
 npm.cmd run seed:admins
 # Optional sample content for local review
 npm.cmd run seed:dev
+# Existing databases: backfill verified rights metadata for generated sample graphics
+npm.cmd run backfill:readiness
+# Create inactive Books, Gifts, and Home Decor draft categories
+npm.cmd run seed:taxonomy
 npm.cmd run dev
 ```
 
@@ -58,8 +66,10 @@ For detailed setup, production local runs, and troubleshooting, see [docs/LOCAL_
 | `npm.cmd run test:e2e` | Run Playwright E2E tests (starts production server if free) |
 | `npm.cmd run seed:settings` | Initialize the singleton site settings document |
 | `npm.cmd run seed:admins` | Create/update the two configured Super Admin accounts |
-| `npm.cmd run seed:dev` | Seed sample public content |
+| `npm.cmd run seed:dev` | Seed clearly labeled sample public content |
 | `npm.cmd run seed:dev:clean` | Clear development content before reseeding |
+| `npm.cmd run backfill:readiness` | Backfill rights metadata/verification for generated sample graphics, sample product fields, and truthful legal defaults without fabricating a legal review date |
+| `npm.cmd run seed:taxonomy` | Create/update inactive Books, Gifts, and Home Decor starter categories |
 
 ## Local Verification
 
@@ -73,7 +83,7 @@ npm.cmd run build
 npx.cmd playwright test --reporter=line
 ```
 
-Verified baseline: 4 Vitest files / 36 tests passing and 9 Playwright tests passing, with a clean production build of 30 routes.
+Verified baseline: 5 Vitest files / 42 tests passing and 10 Playwright tests passing, with a clean production build (31 static pages generated). The readiness snapshot in local development intentionally reports `NOT_READY` while genuine content and owner-supplied trust details are still missing.
 
 ## Documentation
 

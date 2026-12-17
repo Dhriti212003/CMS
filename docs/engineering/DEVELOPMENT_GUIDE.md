@@ -24,7 +24,7 @@ src/
     categories/        Model, validation, service
     collections/       Model, validation, service
     articles/          Model, validation, service
-    media/             Binary storage abstraction, Sharp pipeline, service
+    media/             Binary storage abstraction, Sharp pipeline, rights/verification service
     users/             Admin account/password service and model
     auth/              Rate-limit model/service
     settings/          Site settings model/service/validation
@@ -32,6 +32,7 @@ src/
     affiliate/         Affiliate validation/readiness
     analytics/         Analytics config/counters
     dashboard/         Operational summaries
+    readiness/         Database-backed Amazon readiness checklist/genuine counts
     activity/          Audit logging
     search/            Cross-entity safe search
   lib/
@@ -48,7 +49,7 @@ src/
   config/              Constants/env validation
   middleware.ts        Protects /admin/:path* via Auth.js authorized callback
   auth.config.ts       Edge-safe Auth.js configuration
-scripts/               Seed admins, settings, development content
+scripts/               Seed admins, settings, development content, starter taxonomy, sample-readiness backfill
 tests/
   unit/                Pure utility/validation tests
   integration/         Service-level tests using a test database

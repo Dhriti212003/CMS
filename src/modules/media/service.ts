@@ -1,7 +1,14 @@
 import path from "node:path";
 import mongoose from "mongoose";
 import sharp from "sharp";
-import { MEDIA_CONSTRAINTS } from "@/config/constants";
+import {
+  ASSET_TYPES,
+  MEDIA_CONSTRAINTS,
+  type AssetType,
+  type CommercialUseStatus,
+  type MediaLicenseType,
+  type MediaVerificationStatus,
+} from "@/config/constants";
 import { connectDB } from "@/lib/db";
 import {
   ConflictError,
@@ -21,10 +28,11 @@ import { ArticleModel } from "@/modules/articles/model";
 import { SiteSettingsModel } from "@/modules/settings/model";
 import { MediaModel } from "./model";
 import { mediaStorage } from "./storage";
-import type { UpdateMediaInput } from "./validation";
+import type { UpdateMediaInput, VerifyMediaInput } from "./validation";
 
 export interface SerializedMedia {
   _id: string;
+  title: string;
   originalFileName: string;
   fileName: string;
   mimeType: string;
@@ -34,11 +42,23 @@ export interface SerializedMedia {
   height: number;
   altText: string;
   source: string;
+  sourceUrl: string;
+  creator: string;
+  licenseType: MediaLicenseType;
+  licenseUrl: string;
   licenseInformation: string;
+  attributionRequirements: string;
+  commercialUse: CommercialUseStatus;
+  assetType: AssetType;
+  verificationStatus: MediaVerificationStatus;
+  verificationNotes: string;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
   uploadedBy: string;
   url: string;
   createdAt: string;
   updatedAt: string;
+  references?: MediaUsageReference[];
 }
 
 export interface MediaUsageReference {
@@ -69,6 +89,7 @@ export interface StorageSummary {
 
 function serializeMediaDoc(doc: {
   _id: mongoose.Types.ObjectId;
+  title?: string;
   originalFileName: string;
   fileName: string;
   mimeType: string;
@@ -78,7 +99,18 @@ function serializeMediaDoc(doc: {
   height: number;
   altText: string;
   source: string;
+  sourceUrl?: string;
+  creator?: string;
+  licenseType?: MediaLicenseType;
+  licenseUrl?: string;
   licenseInformation: string;
+  attributionRequirements?: string;
+  commercialUse?: CommercialUseStatus;
+  assetType?: AssetType;
+  verificationStatus?: MediaVerificationStatus;
+  verificationNotes?: string;
+  verifiedBy?: mongoose.Types.ObjectId | null;
+  verifiedAt?: Date | null;
   uploadedBy: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -86,6 +118,7 @@ function serializeMediaDoc(doc: {
   const id = doc._id.toString();
   return {
     _id: id,
+    title: doc.title ?? "",
     originalFileName: doc.originalFileName,
     fileName: doc.fileName,
     mimeType: doc.mimeType,
@@ -95,7 +128,18 @@ function serializeMediaDoc(doc: {
     height: doc.height,
     altText: doc.altText,
     source: doc.source,
+    sourceUrl: doc.sourceUrl ?? "",
+    creator: doc.creator ?? "",
+    licenseType: doc.licenseType ?? "UNKNOWN",
+    licenseUrl: doc.licenseUrl ?? "",
     licenseInformation: doc.licenseInformation,
+    attributionRequirements: doc.attributionRequirements ?? "",
+    commercialUse: doc.commercialUse ?? "UNKNOWN",
+    assetType: doc.assetType ?? "ORIGINAL_PHOTOGRAPHY",
+    verificationStatus: doc.verificationStatus ?? "PENDING",
+    verificationNotes: doc.verificationNotes ?? "",
+    verifiedBy: doc.verifiedBy ? doc.verifiedBy.toString() : null,
+    verifiedAt: doc.verifiedAt ? new Date(doc.verifiedAt).toISOString() : null,
     uploadedBy: doc.uploadedBy.toString(),
     url: `/api/media/${id}`,
     createdAt: new Date(doc.createdAt).toISOString(),
@@ -107,13 +151,27 @@ export async function processAndUploadMedia(params: {
   buffer: Buffer;
   originalFileName: string;
   mimeType: string;
+  title?: string;
   altText?: string;
   source?: string;
+  sourceUrl?: string;
+  creator?: string;
+  licenseType?: MediaLicenseType;
+  licenseUrl?: string;
   licenseInformation?: string;
+  attributionRequirements?: string;
+  commercialUse?: CommercialUseStatus;
+  assetType?: AssetType;
   variant?: "product" | "editorial";
   actor: AuthenticatedAdmin;
 }): Promise<SerializedMedia> {
   const { buffer, originalFileName, mimeType } = params;
+
+  if (params.assetType === "AMAZON_PROVIDED_CONTENT") {
+    throw new ValidationError(
+      "Amazon-provided content cannot be cached in MongoDB binary storage. Future Amazon integrations must reference authorized images under Amazon's licensing and refresh rules instead of uploading them here."
+    );
+  }
 
   if (!buffer || buffer.length === 0) {
     throw new ValidationError("Uploaded file is empty.");
@@ -186,6 +244,7 @@ export async function processAndUploadMedia(params: {
   const processedFileName = `${baseName}-${Date.now().toString(36)}.webp`;
 
   const created = await mediaStorage.save({
+    title: (params.title ?? "").trim().slice(0, 200),
     originalFileName: originalFileName.slice(0, 255),
     fileName: processedFileName,
     data: processedBuffer,
@@ -196,7 +255,20 @@ export async function processAndUploadMedia(params: {
     height: info.height,
     altText: (params.altText ?? "").trim().slice(0, 300),
     source: (params.source ?? "").trim().slice(0, 300),
+    sourceUrl: (params.sourceUrl ?? "").trim().slice(0, 1000),
+    creator: (params.creator ?? "").trim().slice(0, 200),
+    licenseType: params.licenseType ?? "UNKNOWN",
+    licenseUrl: (params.licenseUrl ?? "").trim().slice(0, 1000),
     licenseInformation: (params.licenseInformation ?? "").trim().slice(0, 500),
+    attributionRequirements: (params.attributionRequirements ?? "")
+      .trim()
+      .slice(0, 1000),
+    commercialUse: params.commercialUse ?? "UNKNOWN",
+    assetType: params.assetType ?? "ORIGINAL_PHOTOGRAPHY",
+    verificationStatus: "PENDING",
+    verificationNotes: "",
+    verifiedBy: null,
+    verifiedAt: null,
     uploadedBy: params.actor.id,
   });
 
@@ -208,7 +280,7 @@ export async function processAndUploadMedia(params: {
     resourceId: created._id.toString(),
     description: `${params.actor.name} uploaded image "${processedFileName}" (${Math.round(
       info.size / 1024
-    )} KB).`,
+    )} KB). Pending rights verification.`,
   });
 
   return serializeMediaDoc(created);
@@ -218,6 +290,9 @@ export async function listMedia(params: {
   search?: string;
   page?: string | number;
   pageSize?: string | number;
+  verificationStatus?: string;
+  assetType?: string;
+  includeReferences?: boolean;
 }): Promise<{ items: SerializedMedia[]; pagination: PaginationMeta }> {
   await connectDB();
   const { page, pageSize, skip } = parsePagination(
@@ -230,10 +305,25 @@ export async function listMedia(params: {
   if (params.search && params.search.trim()) {
     const safe = escapeRegex(params.search.trim());
     query.$or = [
+      { title: { $regex: safe, $options: "i" } },
       { fileName: { $regex: safe, $options: "i" } },
       { originalFileName: { $regex: safe, $options: "i" } },
       { altText: { $regex: safe, $options: "i" } },
+      { creator: { $regex: safe, $options: "i" } },
+      { source: { $regex: safe, $options: "i" } },
     ];
+  }
+  if (
+    params.verificationStatus &&
+    ["PENDING", "VERIFIED", "REJECTED"].includes(params.verificationStatus)
+  ) {
+    query.verificationStatus = params.verificationStatus;
+  }
+  if (
+    params.assetType &&
+    (ASSET_TYPES as readonly string[]).includes(params.assetType)
+  ) {
+    query.assetType = params.assetType;
   }
 
   const [docs, total] = await Promise.all([
@@ -245,8 +335,18 @@ export async function listMedia(params: {
     MediaModel.countDocuments(query),
   ]);
 
+  const items = docs.map(serializeMediaDoc);
+  if (params.includeReferences && items.length > 0) {
+    const references = await getMediaReferencesForIds(
+      items.map((item) => item._id)
+    );
+    for (const item of items) {
+      item.references = references.get(item._id) ?? [];
+    }
+  }
+
   return {
-    items: docs.map(serializeMediaDoc),
+    items,
     pagination: buildPaginationMeta(page, pageSize, total),
   };
 }
@@ -320,6 +420,18 @@ export async function getMediaBinaryForDelivery(
     if (!allowed) {
       throw new NotFoundError("Image not found.");
     }
+    await connectDB();
+    const rights = await MediaModel.findById(id)
+      .select("verificationStatus commercialUse assetType")
+      .lean();
+    if (
+      !rights ||
+      rights.verificationStatus !== "VERIFIED" ||
+      rights.commercialUse !== "ALLOWED" ||
+      rights.assetType === "AMAZON_PROVIDED_CONTENT"
+    ) {
+      throw new NotFoundError("Image not found.");
+    }
   }
 
   const binary = await mediaStorage.getBinaryById(id);
@@ -327,6 +439,103 @@ export async function getMediaBinaryForDelivery(
     throw new NotFoundError("Image not found.");
   }
   return binary;
+}
+
+function getRightsVerificationIssues(doc: {
+  title?: string;
+  altText: string;
+  source: string;
+  creator?: string;
+  licenseType?: string;
+  licenseUrl?: string;
+  licenseInformation?: string;
+  commercialUse?: string;
+  assetType?: string;
+}): string[] {
+  const issues: string[] = [];
+  if (!doc.title || doc.title.trim().length < 2) {
+    issues.push("a descriptive image title");
+  }
+  if (!doc.altText || doc.altText.trim().length < 3) {
+    issues.push("alt text");
+  }
+  if (!doc.source || doc.source.trim().length < 2) {
+    issues.push("source name");
+  }
+  if (!doc.creator || doc.creator.trim().length < 2) {
+    issues.push("creator or copyright owner");
+  }
+  if (!doc.licenseType || doc.licenseType === "UNKNOWN") {
+    issues.push("a known licence type");
+  }
+  if (
+    ["LICENSED_STOCK", "AUTHORIZED_PRODUCT_IMAGE"].includes(
+      doc.assetType ?? ""
+    ) &&
+    !doc.licenseUrl?.trim() &&
+    !doc.licenseInformation?.trim()
+  ) {
+    issues.push("licence URL or permission notes");
+  }
+  if (doc.commercialUse !== "ALLOWED") {
+    issues.push("commercial-use permission confirmed as allowed");
+  }
+  if (doc.assetType === "AMAZON_PROVIDED_CONTENT") {
+    issues.push("non-Amazon-cached asset type");
+  }
+  return issues;
+}
+
+export function isMediaRightsVerified(doc: {
+  verificationStatus?: string;
+  commercialUse?: string;
+  assetType?: string;
+}): boolean {
+  return (
+    doc.verificationStatus === "VERIFIED" &&
+    doc.commercialUse === "ALLOWED" &&
+    doc.assetType !== "AMAZON_PROVIDED_CONTENT"
+  );
+}
+
+export async function assertMediaPublishable(
+  mediaIds: Array<string | mongoose.Types.ObjectId | null | undefined>,
+  contextLabel: string
+): Promise<void> {
+  const ids = Array.from(
+    new Set(
+      mediaIds
+        .filter((value): value is string | mongoose.Types.ObjectId => Boolean(value))
+        .map((value) => value.toString())
+    )
+  );
+  if (ids.length === 0) return;
+  if (ids.some((id) => !isValidObjectId(id))) {
+    throw new ValidationError(`${contextLabel} references an invalid media asset.`);
+  }
+  await connectDB();
+  const docs = await MediaModel.find({
+    _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) },
+  })
+    .select("title originalFileName fileName altText verificationStatus commercialUse assetType")
+    .lean();
+  const byId = new Map(docs.map((doc) => [doc._id.toString(), doc]));
+
+  for (const id of ids) {
+    const doc = byId.get(id);
+    if (!doc) {
+      throw new ValidationError(
+        `${contextLabel} references a media asset that no longer exists.`
+      );
+    }
+    if (!isMediaRightsVerified(doc)) {
+      const label = doc.title || doc.fileName || doc.originalFileName || id;
+      const status = doc.verificationStatus ?? "PENDING";
+      throw new ValidationError(
+        `${contextLabel} cannot be published because image "${label}" is not verified for public commercial use (status: ${status}). Verify its source, licence, and commercial-use permission in the Media Library.`
+      );
+    }
+  }
 }
 
 export async function updateMediaMetadata(
@@ -343,10 +552,66 @@ export async function updateMediaMetadata(
     throw new NotFoundError("Media asset not found.");
   }
 
+  const rightsFields: Array<keyof UpdateMediaInput> = [
+    "title",
+    "source",
+    "sourceUrl",
+    "creator",
+    "licenseType",
+    "licenseUrl",
+    "licenseInformation",
+    "attributionRequirements",
+    "commercialUse",
+    "assetType",
+  ];
+  const previousRightsSnapshot = JSON.stringify({
+    title: doc.title ?? "",
+    source: doc.source ?? "",
+    sourceUrl: doc.sourceUrl ?? "",
+    creator: doc.creator ?? "",
+    licenseType: doc.licenseType ?? "UNKNOWN",
+    licenseUrl: doc.licenseUrl ?? "",
+    licenseInformation: doc.licenseInformation ?? "",
+    attributionRequirements: doc.attributionRequirements ?? "",
+    commercialUse: doc.commercialUse ?? "UNKNOWN",
+    assetType: doc.assetType ?? "ORIGINAL_PHOTOGRAPHY",
+  });
+
   if (input.altText !== undefined) doc.altText = input.altText;
+  if (input.title !== undefined) doc.title = input.title;
   if (input.source !== undefined) doc.source = input.source;
+  if (input.sourceUrl !== undefined) doc.sourceUrl = input.sourceUrl;
+  if (input.creator !== undefined) doc.creator = input.creator;
+  if (input.licenseType !== undefined) doc.licenseType = input.licenseType;
+  if (input.licenseUrl !== undefined) doc.licenseUrl = input.licenseUrl;
   if (input.licenseInformation !== undefined) {
     doc.licenseInformation = input.licenseInformation;
+  }
+  if (input.attributionRequirements !== undefined) {
+    doc.attributionRequirements = input.attributionRequirements;
+  }
+  if (input.commercialUse !== undefined) doc.commercialUse = input.commercialUse;
+  if (input.assetType !== undefined) doc.assetType = input.assetType;
+
+  const nextRightsSnapshot = JSON.stringify({
+    title: doc.title ?? "",
+    source: doc.source ?? "",
+    sourceUrl: doc.sourceUrl ?? "",
+    creator: doc.creator ?? "",
+    licenseType: doc.licenseType ?? "UNKNOWN",
+    licenseUrl: doc.licenseUrl ?? "",
+    licenseInformation: doc.licenseInformation ?? "",
+    attributionRequirements: doc.attributionRequirements ?? "",
+    commercialUse: doc.commercialUse ?? "UNKNOWN",
+    assetType: doc.assetType ?? "ORIGINAL_PHOTOGRAPHY",
+  });
+  const rightsChanged =
+    rightsFields.some((field) => input[field] !== undefined) &&
+    previousRightsSnapshot !== nextRightsSnapshot;
+  if (rightsChanged && doc.verificationStatus !== "PENDING") {
+    doc.verificationStatus = "PENDING";
+    doc.verifiedBy = null;
+    doc.verifiedAt = null;
   }
   await doc.save();
 
@@ -356,75 +621,188 @@ export async function updateMediaMetadata(
     action: "UPDATE_MEDIA",
     resourceType: "MEDIA",
     resourceId: id,
-    description: `${actor.name} updated metadata for image "${doc.fileName}".`,
+    description: `${actor.name} updated metadata for image "${doc.fileName}".${
+      rightsChanged
+        ? " Rights changed; verification reset to PENDING."
+        : ""
+    }`,
   });
 
   return serializeMediaDoc(doc);
+}
+
+export async function verifyMediaRights(
+  id: string,
+  input: VerifyMediaInput,
+  actor: AuthenticatedAdmin
+): Promise<SerializedMedia> {
+  if (!isValidObjectId(id)) {
+    throw new NotFoundError("Media asset not found.");
+  }
+  await connectDB();
+  const doc = await MediaModel.findById(id);
+  if (!doc) {
+    throw new NotFoundError("Media asset not found.");
+  }
+
+  if (input.status === "VERIFIED") {
+    const issues = getRightsVerificationIssues(doc);
+    if (issues.length > 0) {
+      throw new ValidationError(
+        `Complete the rights record before verifying: ${issues.join(", ")}.`
+      );
+    }
+  }
+
+  doc.verificationStatus = input.status;
+  if (input.verificationNotes !== undefined) {
+    doc.verificationNotes = input.verificationNotes;
+  }
+  if (input.status === "PENDING") {
+    doc.verifiedBy = null;
+    doc.verifiedAt = null;
+  } else {
+    doc.verifiedBy = new mongoose.Types.ObjectId(actor.id);
+    doc.verifiedAt = new Date();
+  }
+  await doc.save();
+
+  await logActivity({
+    userId: actor.id,
+    actorName: actor.name,
+    action:
+      input.status === "VERIFIED"
+        ? "VERIFY_MEDIA_RIGHTS"
+        : input.status === "REJECTED"
+          ? "REJECT_MEDIA_RIGHTS"
+          : "RESET_MEDIA_VERIFICATION",
+    resourceType: "MEDIA",
+    resourceId: id,
+    description: `${actor.name} set image "${doc.fileName}" rights verification to ${input.status}.`,
+  });
+
+  return serializeMediaDoc(doc);
+}
+
+export async function getMediaReferencesForIds(
+  mediaIds: string[]
+): Promise<Map<string, MediaUsageReference[]>> {
+  const validIds = Array.from(new Set(mediaIds.filter(isValidObjectId)));
+  const refsByMedia = new Map<string, MediaUsageReference[]>();
+  for (const id of validIds) refsByMedia.set(id, []);
+  if (validIds.length === 0) return refsByMedia;
+
+  await connectDB();
+  const oids = validIds.map((id) => new mongoose.Types.ObjectId(id));
+
+  const [products, categories, collections, articles, settings] =
+    await Promise.all([
+      ProductModel.find({
+        $or: [
+          { mainImageId: { $in: oids } },
+          { imageIds: { $in: oids } },
+          { "seo.socialImageId": { $in: oids } },
+        ],
+      })
+        .select("name mainImageId imageIds seo.socialImageId")
+        .lean(),
+      CategoryModel.find({ imageId: { $in: oids } })
+        .select("name imageId")
+        .lean(),
+      CollectionModel.find({ coverImageId: { $in: oids } })
+        .select("title coverImageId")
+        .lean(),
+      ArticleModel.find({})
+        .select("title featuredImageId content")
+        .lean(),
+      SiteSettingsModel.findOne({ key: "default" })
+        .select(
+          "siteName logoId faviconId seoDefaults.socialImageId homepageSections.imageId"
+        )
+        .lean(),
+    ]);
+
+  const add = (mediaId: string | undefined | null, ref: MediaUsageReference) => {
+    if (!mediaId) return;
+    const list = refsByMedia.get(mediaId);
+    if (list) list.push(ref);
+  };
+
+  for (const p of products) {
+    const ref: MediaUsageReference = {
+      type: "Product",
+      id: p._id.toString(),
+      label: p.name,
+    };
+    add(p.mainImageId?.toString(), ref);
+    add(p.seo?.socialImageId?.toString(), ref);
+    for (const imageId of p.imageIds ?? []) {
+      add(imageId.toString(), ref);
+    }
+  }
+  for (const c of categories) {
+    add(c.imageId?.toString(), {
+      type: "Category",
+      id: c._id.toString(),
+      label: c.name,
+    });
+  }
+  for (const c of collections) {
+    add(c.coverImageId?.toString(), {
+      type: "Collection",
+      id: c._id.toString(),
+      label: c.title,
+    });
+  }
+  for (const a of articles) {
+    for (const id of validIds) {
+      if (
+        a.featuredImageId?.toString() === id ||
+        a.content?.includes(id)
+      ) {
+        add(id, {
+          type: "Article",
+          id: a._id.toString(),
+          label: a.title,
+        });
+      }
+    }
+  }
+  if (settings) {
+    const ref: MediaUsageReference = {
+      type: "SiteSettings",
+      id: settings._id.toString(),
+      label: `${settings.siteName} (Branding / Homepage)`,
+    };
+    add(settings.logoId?.toString(), ref);
+    add(settings.faviconId?.toString(), ref);
+    add(settings.seoDefaults?.socialImageId?.toString(), ref);
+    for (const section of settings.homepageSections ?? []) {
+      add(section.imageId?.toString(), ref);
+    }
+  }
+
+  for (const [mediaId, refs] of refsByMedia) {
+    refsByMedia.set(
+      mediaId,
+      Array.from(
+        new Map(refs.map((ref) => [`${ref.type}:${ref.id}`, ref])).values()
+      )
+    );
+  }
+
+  return refsByMedia;
 }
 
 export async function getMediaReferences(
   mediaId: string
 ): Promise<MediaUsageReference[]> {
   if (!isValidObjectId(mediaId)) return [];
-  await connectDB();
-  const oid = new mongoose.Types.ObjectId(mediaId);
-
-  const [products, categories, collections, articles, settings] =
-    await Promise.all([
-      ProductModel.find({
-        $or: [
-          { mainImageId: oid },
-          { imageIds: oid },
-          { "seo.socialImageId": oid },
-        ],
-      })
-        .select("name")
-        .lean(),
-      CategoryModel.find({ imageId: oid }).select("name").lean(),
-      CollectionModel.find({ coverImageId: oid }).select("title").lean(),
-      ArticleModel.find({
-        $or: [
-          { featuredImageId: oid },
-          { content: { $regex: escapeRegex(mediaId), $options: "i" } },
-        ],
-      })
-        .select("title")
-        .lean(),
-      SiteSettingsModel.findOne({
-        key: "default",
-        $or: [
-          { logoId: oid },
-          { faviconId: oid },
-          { "seoDefaults.socialImageId": oid },
-          { "homepageSections.imageId": oid },
-        ],
-      })
-        .select("siteName")
-        .lean(),
-    ]);
-
-  const refs: MediaUsageReference[] = [];
-  products.forEach((p) =>
-    refs.push({ type: "Product", id: p._id.toString(), label: p.name })
+  const map = await getMediaReferencesForIds([mediaId]);
+  const refs = map.get(mediaId) ?? [];
+  return Array.from(
+    new Map(refs.map((ref) => [`${ref.type}:${ref.id}`, ref])).values()
   );
-  categories.forEach((c) =>
-    refs.push({ type: "Category", id: c._id.toString(), label: c.name })
-  );
-  collections.forEach((c) =>
-    refs.push({ type: "Collection", id: c._id.toString(), label: c.title })
-  );
-  articles.forEach((a) =>
-    refs.push({ type: "Article", id: a._id.toString(), label: a.title })
-  );
-  if (settings) {
-    refs.push({
-      type: "SiteSettings",
-      id: settings._id.toString(),
-      label: `${settings.siteName} (Branding / Homepage)`,
-    });
-  }
-
-  return refs;
 }
 
 export async function deleteMediaSafely(

@@ -10,8 +10,10 @@
 
 - Affiliate links are **disabled by default**. Products can be created and published without affiliate URLs.
 - Only Amazon HTTPS URL validation/readiness is implemented; there is no Amazon Associates API integration, PA-API metadata fetching, automatic link health checking, price/availability sync, or automatic disclosure compliance review.
+- Global affiliate activation and per-product link activation require the site settings programme status to be recorded as `ENROLLED`. Before enrollment, settings/UI require truthful future/conditional disclosure wording and block present-tense Associate earnings claims. After enrollment, the official disclosure statement is required. Users must only set `ENROLLED` after Amazon actually accepts/approves the account.
+- The `/admin/readiness` dashboard is an internal preparation checklist derived from database records. It does not predict, estimate, or guarantee Amazon approval and does not submit an application. Amazon decides eligibility and programme acceptance.
 - Affiliate CTAs/links render only when global settings and product settings are enabled and valid. Disclosure content is always available, and product pages render disclosure context even while links are disabled.
-- Account owners must review/finalize legal and affiliate disclosure pages before any public launch.
+- Account owners must review/finalize legal and affiliate disclosure pages, supply a real monitored contact email, and record an honest `legalReviewedAt` date before any public launch. No legal review date is fabricated by the app or seed/backfill scripts.
 
 ## 3. Accounts and Authentication
 
@@ -32,6 +34,9 @@
 - Free-tier/self-hosted storage limits apply; dashboard/media/storage provide estimates, but there is no automated archival or background cleanup job.
 - Uploads are limited to JPEG/PNG/WebP and 5 MB per file; unsupported formats and malicious files are rejected.
 - There is no image crop editor or AI alt-text generation; alt text is entered by admins.
+- Every upload starts `PENDING` and requires manual rights verification (`VERIFIED`/`REJECTED`) with complete source, creator, licence, and commercial-use metadata. Editing rights metadata resets verification to `PENDING`. There is no automated rights-clearance, reverse-image search, or licence purchase workflow.
+- Public media delivery requires verified commercial-use rights and refuses `AMAZON_PROVIDED_CONTENT`; Amazon-provided content cannot be uploaded/cached in MongoDB binary storage. Future Amazon integrations would need to reference authorized images under Amazon's licensing and refresh rules instead.
+- The backfill script can verify only clearly sample/generated development graphics; non-sample uploads remain pending manual rights verification.
 
 ## 6. Content and Editorial
 
@@ -41,6 +46,10 @@
 - No multi-language, localization, multi-currency, or regional catalog support.
 - No real-time collaborative editing/presence; concurrent edits are protected by optimistic concurrency conflict errors rather than live co-editing.
 - No content scheduling/automatic future publish; status changes are immediate.
+- The CMS provides the structure and publication gates for original readiness—not the actual genuine inventory. Current local targets (30 genuine recommendations, 15 original guides, 9 genuine collections, Books/Gifts/Home Decor content) cannot be filled by fabricated content. Owner-supplied research, truthful editorial copy, real product information, licensed/authorized imagery, and real contact/operator details remain necessary.
+- Books, Gifts, and Home Decor starter categories are created inactive as drafts; there is no auto-creation of products, prices, ratings, reviews, or testing claims.
+- Product book fields support General and Book types with ISBN checksum validation; no book metadata API lookup, cover fetching, availability checks, or automatic edition verification is included.
+- The readiness checklist uses simple local link/path checks (published content/legal/footer links) and count/field/media/settings checks; it is not a full crawler, accessibility audit, legal compliance certification, or duplicate-content analysis.
 
 ## 7. SEO, Analytics, and Integrations
 

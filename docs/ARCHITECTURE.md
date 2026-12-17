@@ -59,7 +59,7 @@
 - `/blog` — Buying Guides & Articles listing
 - `/blog/[slug]` — Rich-text Article Detail
 - `/search` — Cross-entity search results
-- `/about`, `/contact`, `/privacy-policy`, `/terms-and-conditions`, `/affiliate-disclosure` — Trust & Legal pages
+- `/about`, `/contact`, `/privacy-policy`, `/terms-and-conditions`, `/affiliate-disclosure`, `/methodology` — Trust & Legal pages, including editorial methodology and factual legal review dates when recorded
 - `/sitemap.xml`, `/robots.txt` — Dynamic SEO files
 
 ### Admin Sitemap
@@ -69,9 +69,11 @@
 - `/admin/categories`, `/admin/categories/new`, `/admin/categories/[id]/edit`
 - `/admin/collections`, `/admin/collections/new`, `/admin/collections/[id]/edit`
 - `/admin/articles`, `/admin/articles/new`, `/admin/articles/[id]/edit`
-- `/admin/media` — Media library & storage monitor
+- `/admin/media` — Media library, rights verification, & storage monitor
+- `/admin/media/register` — Searchable media source/licence/rights audit register with usage references
+- `/admin/readiness` — Database-backed Amazon Associates readiness checklist (genuine counts, targets, blockers, non-prediction disclaimer)
 - `/admin/homepage` — Homepage section configurator
-- `/admin/affiliate` — Affiliate URL & feature flag management
+- `/admin/affiliate` — Affiliate URL, truthful programme status, & feature flag management
 - `/admin/analytics` — Analytics configuration & bounded event summary
 - `/admin/activity` — Admin audit trail
 - `/admin/settings` — Branding, navigation, SEO, legal & feature flags

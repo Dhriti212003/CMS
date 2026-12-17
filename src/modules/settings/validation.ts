@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HOMEPAGE_SECTION_TYPES } from "@/config/constants";
+import { AMAZON_PROGRAM_STATUSES, HOMEPAGE_SECTION_TYPES } from "@/config/constants";
 import { isValidExternalHttpsUrl } from "@/lib/utils";
 
 const objectIdString = z
@@ -100,6 +100,7 @@ export const updateSettingsSchema = z.object({
       privacyPolicy: z.string().max(50000).default(""),
       termsAndConditions: z.string().max(50000).default(""),
       affiliateDisclosure: z.string().max(30000).default(""),
+      methodology: z.string().max(40000).default(""),
     })
     .default({
       about: "",
@@ -107,7 +108,18 @@ export const updateSettingsSchema = z.object({
       privacyPolicy: "",
       termsAndConditions: "",
       affiliateDisclosure: "",
+      methodology: "",
     }),
+  legalReviewedAt: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .nullable()
+    .refine(
+      (value) => !value || !Number.isNaN(Date.parse(value)),
+      "Legal review date is invalid."
+    ),
   featureFlags: z
     .object({
       showTrendingSection: z.boolean().default(true),
@@ -122,11 +134,49 @@ export const updateSettingsSchema = z.object({
   version: z.number().int().min(1).optional(),
 });
 
-export const updateAffiliateSettingsSchema = z.object({
-  affiliateEnabled: z.boolean(),
-  disclosureShort: z.string().trim().min(10).max(600),
-  ctaLabel: z.string().trim().min(2).max(60),
-});
+export const updateAffiliateSettingsSchema = z
+  .object({
+    affiliateEnabled: z.boolean(),
+    amazonProgramStatus: z.enum(AMAZON_PROGRAM_STATUSES).default("NOT_ENROLLED"),
+    disclosureShort: z.string().trim().min(10).max(600),
+    ctaLabel: z.string().trim().min(2).max(60),
+  })
+  .superRefine((value, ctx) => {
+    if (value.amazonProgramStatus !== "ENROLLED" && value.affiliateEnabled) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["affiliateEnabled"],
+        message:
+          "Keep affiliate CTAs disabled until the Amazon Associates application has been accepted and approved.",
+      });
+    }
+    if (
+      value.amazonProgramStatus !== "ENROLLED" &&
+      /as an amazon associate\s+i earn|we earn from qualifying purchases/i.test(
+        value.disclosureShort
+      )
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["disclosureShort"],
+        message:
+          "Before enrollment, use future/conditional wording. Do not claim you currently earn from qualifying purchases.",
+      });
+    }
+    if (
+      value.amazonProgramStatus === "ENROLLED" &&
+      !/as an amazon associate\s+i earn from qualifying purchases/i.test(
+        value.disclosureShort
+      )
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["disclosureShort"],
+        message:
+          "After enrollment, include the official statement: As an Amazon Associate I earn from qualifying purchases.",
+      });
+    }
+  });
 
 export const updateAnalyticsSettingsSchema = z.object({
   analyticsEnabled: z.boolean(),

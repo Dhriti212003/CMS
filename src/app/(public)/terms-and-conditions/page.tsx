@@ -22,6 +22,7 @@ export default async function TermsPage() {
       title="Terms and Conditions"
       html={settings.legalContent.termsAndConditions}
       crumbLabel="Terms and Conditions"
+      reviewedAt={settings.legalReviewedAt}
     />
   );
 }

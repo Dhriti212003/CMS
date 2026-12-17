@@ -22,7 +22,11 @@ import {
 import { updateProductAffiliateLink } from "@/modules/affiliate/service";
 import { createCategory } from "@/modules/categories/service";
 import { createProduct, getPublicProductBySlug } from "@/modules/products/service";
-import { processAndUploadMedia, getMediaBinaryForDelivery } from "@/modules/media/service";
+import {
+  processAndUploadMedia,
+  verifyMediaRights,
+  getMediaBinaryForDelivery,
+} from "@/modules/media/service";
 import type { ProductPayloadInput } from "@/modules/products/validation";
 
 const actor: AuthenticatedAdmin = {
@@ -51,22 +55,34 @@ function productInput(categoryId: string, mainImageId: string | null): ProductPa
   return {
     name: "Affiliate Test Product",
     brand: "",
+    productType: "GENERAL",
+    bookDetails: {
+      author: "",
+      genre: "",
+      edition: "",
+      isbn: "",
+      readingPreferences: "",
+    },
+    sourceInformation:
+      "Test fixture based on original test notes and stated product specifications.",
+    lastReviewedAt: "2026-01-15T00:00:00.000Z",
     shortDescription: "A useful everyday product for testing affiliate readiness.",
     description:
-      "A useful everyday product description that is long enough for publishing requirements.",
+      "A useful everyday product description that is long enough for publishing requirements and explains the original editorial assessment.",
     categoryId,
     subcategoryId: null,
     tags: ["test"],
     mainImageId,
     imageIds: [],
-    recommendationReason: "",
-    features: [],
-    benefits: [],
-    pros: [],
-    cons: [],
-    useCases: [],
-    targetAudience: [],
-    considerations: [],
+    recommendationReason:
+      "An original test fixture recommendation used only to exercise publishing and affiliate eligibility rules.",
+    features: ["Test feature"],
+    benefits: ["Test benefit"],
+    pros: ["Clear test advantage"],
+    cons: ["Test limitation to consider"],
+    useCases: ["Test use case"],
+    targetAudience: ["Test readers"],
+    considerations: ["Check test dimensions"],
     affiliate: { url: "", isActive: false },
     featured: false,
     trending: false,
@@ -154,7 +170,7 @@ describe("super admin account security", () => {
 });
 
 describe("affiliate readiness and settings", () => {
-  it("keeps affiliate functionality disabled by default and allows safe configuration later", async () => {
+  it("keeps affiliate functionality off before enrollment and allows configuration after recording enrollment", async () => {
     const cat = await createCategory(
       {
         name: "Tech Accessories",
@@ -172,8 +188,11 @@ describe("affiliate readiness and settings", () => {
 
     const initialSettings = await getOrCreateSiteSettings();
     expect(initialSettings.affiliateSettings.affiliateEnabled).toBe(false);
+    expect(initialSettings.affiliateSettings.amazonProgramStatus).toBe(
+      "NOT_ENROLLED"
+    );
 
-    const image = await processAndUploadMedia({
+    const uploadedImage = await processAndUploadMedia({
       buffer: await (await import("sharp")).default({
         create: { width: 100, height: 100, channels: 3, background: { r: 30, g: 60, b: 50 } },
       })
@@ -181,24 +200,42 @@ describe("affiliate readiness and settings", () => {
         .toBuffer(),
       originalFileName: "affiliate-product.png",
       mimeType: "image/png",
+      title: "Affiliate test fixture image",
+      altText: "Affiliate product test fixture",
+      source: "Test fixture original artwork",
+      creator: "Test fixture creator",
+      licenseType: "ORIGINAL_WORK",
+      licenseInformation: "Test fixture created for automated tests.",
+      commercialUse: "ALLOWED",
+      assetType: "ORIGINAL_GRAPHIC",
       actor,
     });
+    const image = await verifyMediaRights(
+      uploadedImage._id,
+      { status: "VERIFIED", verificationNotes: "Test fixture rights verified." },
+      actor
+    );
 
     // Product can be published with no affiliate link
     const product = await createProduct(productInput(cat._id, image._id), actor);
     expect(product.affiliate.url).toBe("");
     expect(product.affiliate.isActive).toBe(false);
 
-    // Enabling global affiliate settings does not fabricate a link
-    const enabled = await updateAffiliateSettings(
+    // Before enrollment, the truthful configuration keeps affiliate CTAs off
+    const truthfulPreEnrollment = await updateAffiliateSettings(
       {
-        affiliateEnabled: true,
-        disclosureShort: "As an Amazon Associate I earn from qualifying purchases.",
+        affiliateEnabled: false,
+        amazonProgramStatus: "NOT_ENROLLED",
+        disclosureShort:
+          "We are not yet enrolled in the Amazon Associates programme. If approved, eligible links may earn a commission at no extra cost to you.",
         ctaLabel: "View on Amazon",
       },
       actor
     );
-    expect(enabled.affiliateSettings.affiliateEnabled).toBe(true);
+    expect(truthfulPreEnrollment.affiliateSettings.affiliateEnabled).toBe(false);
+    expect(truthfulPreEnrollment.affiliateSettings.amazonProgramStatus).toBe(
+      "NOT_ENROLLED"
+    );
 
     // Reject malicious / non-Amazon / non-HTTPS URLs
     await expect(
@@ -216,7 +253,29 @@ describe("affiliate readiness and settings", () => {
       )
     ).rejects.toBeInstanceOf(ValidationError);
 
-    // A safe HTTPS Amazon fixture link is accepted only when marked active
+    // A safe Amazon URL still cannot be activated before enrollment is recorded
+    await expect(
+      updateProductAffiliateLink(
+        product._id,
+        { url: "https://www.amazon.in/dp/B000000000?tag=fixture-21", isActive: true },
+        actor
+      )
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    // Recording enrollment with the official disclosure allows safe activation
+    const enrolled = await updateAffiliateSettings(
+      {
+        affiliateEnabled: true,
+        amazonProgramStatus: "ENROLLED",
+        disclosureShort:
+          "As an Amazon Associate I earn from qualifying purchases.",
+        ctaLabel: "View on Amazon",
+      },
+      actor
+    );
+    expect(enrolled.affiliateSettings.affiliateEnabled).toBe(true);
+    expect(enrolled.affiliateSettings.amazonProgramStatus).toBe("ENROLLED");
+
     await updateProductAffiliateLink(
       product._id,
       { url: "https://www.amazon.in/dp/B000000000?tag=fixture-21", isActive: true },
@@ -235,7 +294,9 @@ describe("affiliate readiness and settings", () => {
     const disabled = await updateAffiliateSettings(
       {
         affiliateEnabled: false,
-        disclosureShort: "As an Amazon Associate I earn from qualifying purchases.",
+        amazonProgramStatus: "ENROLLED",
+        disclosureShort:
+          "As an Amazon Associate I earn from qualifying purchases.",
         ctaLabel: "View on Amazon",
       },
       actor

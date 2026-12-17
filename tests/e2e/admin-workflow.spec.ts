@@ -57,11 +57,13 @@ test.describe("super admin authentication and shared workspace", () => {
     await signInAsAdmin(page, admin1!);
 
     const sections: Array<[string, RegExp]> = [
+      ["/admin/readiness", /amazon associates readiness/i],
       ["/admin/products", /products/i],
       ["/admin/categories", /categories/i],
       ["/admin/collections", /collections/i],
       ["/admin/articles", /buying guides|articles/i],
       ["/admin/media", /media/i],
+      ["/admin/media/register", /image source.*rights register/i],
       ["/admin/homepage", /homepage/i],
       ["/admin/affiliate", /affiliate/i],
       ["/admin/analytics", /analytics/i],
@@ -76,5 +78,49 @@ test.describe("super admin authentication and shared workspace", () => {
       await expect(page.getByRole("heading", { name: headingPattern }).first()).toBeVisible();
       await expectNoHorizontalOverflow(page);
     }
+  });
+
+  test("shows database-backed Amazon readiness and the media rights register", async ({
+    page,
+  }) => {
+    const admin1 = getAdminCredentials(1);
+    test.skip(!admin1, "Seeded admin credentials are not available.");
+
+    await signInAsAdmin(page, admin1!);
+
+    const readinessResponse = await page.goto("/admin/readiness");
+    expect(readinessResponse?.status()).toBeLessThan(400);
+    await expect(
+      page.getByRole("heading", { name: /amazon associates readiness/i }).first()
+    ).toBeVisible();
+    await expect(page.locator("body")).toContainText(
+      /Internal, database-backed preparation checklist/i
+    );
+    await expect(page.locator("body")).toContainText(
+      /does not predict, guarantee, or estimate Amazon Associates approval/i
+    );
+    await expect(page.locator("body")).toContainText(
+      /Genuine content targets/i
+    );
+    await expect(page.locator("body")).toContainText(
+      /Remaining gaps and blockers/i
+    );
+    await expectNoHorizontalOverflow(page);
+
+    const registerResponse = await page.goto("/admin/media/register");
+    expect(registerResponse?.status()).toBeLessThan(400);
+    await expect(
+      page.getByRole("heading", { name: /image source & rights register/i }).first()
+    ).toBeVisible();
+    await expect(page.locator("body")).toContainText(
+      /Usage references/i
+    );
+    await expect(page.locator("body")).toContainText(
+      /Commercial use/i
+    );
+    await expect(page.locator("body")).toContainText(
+      /VERIFIED/i
+    );
+    await expectNoHorizontalOverflow(page);
   });
 });

@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/utils";
 interface AffiliateOverviewData {
   settings: {
     affiliateEnabled: boolean;
+    amazonProgramStatus: "NOT_ENROLLED" | "APPLIED" | "ENROLLED";
     disclosureShort: string;
     ctaLabel: string;
   };
@@ -39,6 +40,9 @@ interface AffiliateOverviewData {
 export default function AdminAffiliatePage() {
   const [data, setData] = useState<AffiliateOverviewData | null>(null);
   const [affiliateEnabled, setAffiliateEnabled] = useState(false);
+  const [amazonProgramStatus, setAmazonProgramStatus] = useState<
+    "NOT_ENROLLED" | "APPLIED" | "ENROLLED"
+  >("NOT_ENROLLED");
   const [disclosureShort, setDisclosureShort] = useState("");
   const [ctaLabel, setCtaLabel] = useState("View on Amazon");
   const [savingGlobal, setSavingGlobal] = useState(false);
@@ -55,6 +59,7 @@ export default function AdminAffiliatePage() {
       const payload = json.data as AffiliateOverviewData;
       setData(payload);
       setAffiliateEnabled(payload.settings.affiliateEnabled);
+      setAmazonProgramStatus(payload.settings.amazonProgramStatus);
       setDisclosureShort(payload.settings.disclosureShort);
       setCtaLabel(payload.settings.ctaLabel);
       const map: Record<string, { url: string; isActive: boolean }> = {};
@@ -76,7 +81,12 @@ export default function AdminAffiliatePage() {
       const res = await fetch("/api/admin/settings/affiliate", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ affiliateEnabled, disclosureShort, ctaLabel }),
+        body: JSON.stringify({
+          affiliateEnabled,
+          amazonProgramStatus,
+          disclosureShort,
+          ctaLabel,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -158,6 +168,30 @@ export default function AdminAffiliatePage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveGlobal} className="space-y-4">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+              <Label htmlFor="aff-status">Amazon Associates programme status</Label>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Do not select Enrolled or enable CTAs until Amazon has actually
+                accepted and approved your application.
+              </p>
+              <select
+                id="aff-status"
+                value={amazonProgramStatus}
+                onChange={(e) => {
+                  const next = e.target.value as
+                    | "NOT_ENROLLED"
+                    | "APPLIED"
+                    | "ENROLLED";
+                  setAmazonProgramStatus(next);
+                  if (next !== "ENROLLED") setAffiliateEnabled(false);
+                }}
+                className="mt-2 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm sm:max-w-xs"
+              >
+                <option value="NOT_ENROLLED">Not enrolled</option>
+                <option value="APPLIED">Application submitted</option>
+                <option value="ENROLLED">Enrolled / approved</option>
+              </select>
+            </div>
             <div className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
               <div>
                 <p className="font-medium">
@@ -165,13 +199,20 @@ export default function AdminAffiliatePage() {
                 </p>
                 <p className="text-xs text-[var(--text-muted)]">
                   Default is OFF until Amazon Associates approval is granted.
+                  Only available when the programme status is Enrolled.
                 </p>
               </div>
               <Switch
                 checked={affiliateEnabled}
+                disabled={amazonProgramStatus !== "ENROLLED"}
                 onCheckedChange={setAffiliateEnabled}
               />
             </div>
+            <p className="text-xs text-[var(--text-muted)]">
+              {amazonProgramStatus === "ENROLLED"
+                ? "Include the official statement: “As an Amazon Associate I earn from qualifying purchases.”"
+                : "Before enrollment, use conditional language such as “if our application is accepted, eligible links may earn a commission.”"}
+            </p>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

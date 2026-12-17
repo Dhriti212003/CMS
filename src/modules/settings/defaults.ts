@@ -197,8 +197,25 @@ export function getDefaultLegalContent() {
 <p>We do not sell products directly, process payments, or manage shipping and returns. Any purchase you make is governed by the terms of the third-party retailer (such as Amazon).</p>`,
 
     affiliateDisclosure: `<h2>Affiliate Disclosure</h2>
-<p><strong>As an Amazon Associate I earn from qualifying purchases.</strong></p>
-<p>When affiliate links are enabled on this website, some outbound links to Amazon are affiliate links. If you click an affiliate link and make a qualifying purchase on Amazon, we may earn a small commission at no additional cost to you.</p>
-<p>This helps keep our product discovery guides free to read. We do not fabricate star ratings, review counts, prices, or discounts, and we include products even when no affiliate link is active.</p>`,
+<p><strong>Current status: not enrolled in the Amazon Associates programme.</strong></p>
+<p>This website is preparing an Amazon Associates application. Affiliate links are disabled by default, and we do not currently earn commissions from qualifying purchases.</p>
+<p>If our application is accepted and approved, some outbound links to Amazon may become affiliate links. In that case, we may earn a commission if you click a link and make a qualifying purchase, at no additional cost to you. We will update this disclosure before activating any affiliate link.</p>
+<p>We do not fabricate star ratings, review counts, prices, or discounts, and we include products even when no affiliate link is active.</p>`,
+
+    methodology: `<h2>Editorial Methodology</h2>
+<p>Our goal is to publish a small number of genuinely useful, clearly explained recommendations instead of an endless catalogue of thin listings.</p>
+<h3>How We Research</h3>
+<p>Each entry is based on stated research sources such as official specifications, manufacturer documentation, and published owner feedback. We record the research basis on the product page and its last reviewed date. We do not claim hands-on testing or personal purchases unless that actually happened and the site owner can verify it.</p>
+<h3>What We Look For</h3>
+<ul>
+<li>Useful everyday function for a clear reader and use case.</li>
+<li>Honest trade-offs, limitations, and things to check before buying.</li>
+<li>Material and build information that can be reasonably supported.</li>
+<li>Images with documented commercial-use rights.</li>
+</ul>
+<h3>What We Refuse To Fabricate</h3>
+<p>We do not invent prices, discounts, star ratings, review counts, ownership claims, testing claims, or the likelihood of Amazon approval. Product details and prices on retailer sites can change; always verify current information on the retailer page before purchasing.</p>
+<h3>Corrections</h3>
+<p>If you spot an error or outdated detail, contact us so an editor can review and update the entry.</p>`,
   };
 }

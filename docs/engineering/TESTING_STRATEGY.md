@@ -48,8 +48,8 @@ npm.cmd run seed:dev
 
 ### Unit
 
-- `tests/unit/utils.test.ts` — formatting, slugs, canonical URLs, misc utilities.
-- `tests/unit/validation.test.ts` — validation helpers and Amazon/affiliate URL rules.
+- `tests/unit/utils.test.ts` — formatting, slugs, canonical URLs, ISBN-10/ISBN-13 checksum validation, misc utilities.
+- `tests/unit/validation.test.ts` — validation helpers, product/book/ISBN schema rules, truthful pre/post-enrollment affiliate settings, and Amazon/affiliate URL rules.
 
 ### Integration
 
@@ -65,7 +65,11 @@ npm.cmd run seed:dev
   - bcrypt password storage/no hash exposure.
   - Password change validation and `sessionVersion` increment.
   - Login rate limiting persistence/expiry.
-  - Affiliate disabled-by-default and safe Amazon HTTPS validation.
+  - Affiliate disabled by default, safe Amazon HTTPS validation, blocking activation before `ENROLLED`, and allowing activation only after enrollment is recorded.
+- `tests/integration/readiness.test.ts`
+  - Product/book editorial readiness issue detection.
+  - Media rights verification requirement, unverified publication blocking, metadata-edit verification reset, and rejection flow.
+  - Database-backed readiness snapshot counts, target progress, sample exclusion, genuine gap detection, and non-prediction disclaimer.
 
 ### E2E (`tests/e2e`)
 
@@ -73,11 +77,12 @@ npm.cmd run seed:dev
   - Admin route protection/redirects.
   - Invalid credential generic alert.
   - Both seeded Super Admins sign in, share workspace, sign out, and sign in as the second admin.
-  - Navigation to every operational admin section with heading/no-overflow checks.
+  - Navigation to every operational admin section (including readiness and media rights register) with heading/no-overflow checks.
+  - Database-backed Amazon readiness page content/checklist/disclaimer and media rights register usage-reference rendering.
 - `public-site.spec.ts`
   - Homepage identity/navigation/affiliate-safe CTAs.
-  - Main browsing and trust pages without horizontal overflow.
-  - Seeded products/categories/collections/guides display.
+  - Main browsing and trust pages (including `/methodology`) without horizontal overflow.
+  - Seeded products/categories/collections/guides display, truthful pre-enrollment disclosure, and no sponsored links while disabled.
   - Search relevance and hostile query handling.
   - Narrow mobile viewport usability.
 
@@ -87,10 +92,10 @@ Latest completed verification:
 
 - Typecheck: passed.
 - Lint: passed.
-- Vitest: **4 files, 36 tests passed**.
-- Clean production build: **30 routes** generated.
-- Playwright: **9 tests passed**.
-- Repeated admin stability run: **12 tests passed** (`admin-workflow` × 3).
+- Vitest: **5 files, 42 tests passed**.
+- Clean production build: passed, **31 static pages generated**.
+- Playwright full E2E: **10 tests passed** (includes readiness page and media rights register checks).
+- Repeated `admin-workflow` × 3 was previously verified at 12 tests before the readiness extension; the extension's single full admin workflow run (5 tests) passed. Re-run the ×3 command after future auth/session changes.
 
 ## 6. E2E Stability Rules
 

@@ -80,6 +80,14 @@ export async function updateProductAffiliateLink(
   if (trimmed && !isValidAmazonAffiliateUrl(trimmed)) {
     throw new ValidationError("Invalid Amazon affiliate URL.");
   }
+  if (trimmed && input.isActive) {
+    const settings = await getOrCreateSiteSettings();
+    if (settings.affiliateSettings.amazonProgramStatus !== "ENROLLED") {
+      throw new ValidationError(
+        "Affiliate links cannot be activated until the Amazon Associates programme status is set to enrolled/approved."
+      );
+    }
+  }
 
   doc.affiliate = {
     url: trimmed,

@@ -84,6 +84,26 @@ export function isValidAmazonAffiliateUrl(rawUrl: string): boolean {
   }
 }
 
+export function isValidIsbn(rawValue: string): boolean {
+  const value = rawValue.replace(/[\s-]/g, "").toUpperCase();
+  if (/^\d{9}[\dX]$/.test(value)) {
+    let sum = 0;
+    for (let i = 0; i < 10; i += 1) {
+      const digit = value[i] === "X" ? 10 : Number(value[i]);
+      sum += digit * (10 - i);
+    }
+    return sum % 11 === 0;
+  }
+  if (/^\d{13}$/.test(value)) {
+    let sum = 0;
+    for (let i = 0; i < 12; i += 1) {
+      sum += Number(value[i]) * (i % 2 === 0 ? 1 : 3);
+    }
+    return (10 - (sum % 10)) % 10 === Number(value[12]);
+  }
+  return false;
+}
+
 export function isValidExternalHttpsUrl(rawUrl: string): boolean {
   const trimmed = rawUrl.trim();
   if (!trimmed) return false;

@@ -17,6 +17,7 @@ import type { AuthenticatedAdmin } from "@/lib/authorization";
 import { logActivity } from "@/modules/activity/service";
 import { ProductModel } from "@/modules/products/model";
 import { ArticleModel } from "@/modules/articles/model";
+import { assertMediaPublishable } from "@/modules/media/service";
 import { CategoryModel, type ICategory } from "./model";
 import type { CategoryPayloadInput } from "./validation";
 
@@ -227,6 +228,9 @@ export async function createCategory(
   }
 
   const parentOid = await assertValidParentCategory(input.parentCategoryId);
+  if (input.isActive) {
+    await assertMediaPublishable([input.imageId], "Active category");
+  }
 
   const created = await CategoryModel.create({
     name: input.name,
@@ -284,6 +288,9 @@ export async function updateCategory(
   }
 
   const parentOid = await assertValidParentCategory(input.parentCategoryId, id);
+  if (input.isActive) {
+    await assertMediaPublishable([input.imageId], "Active category");
+  }
   const previousSlug = doc.slug;
 
   doc.name = input.name;

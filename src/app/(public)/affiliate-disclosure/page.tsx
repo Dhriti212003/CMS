@@ -23,6 +23,7 @@ export default async function AffiliateDisclosurePage() {
       description="Transparency about how this website may earn from qualifying purchases."
       html={settings.legalContent.affiliateDisclosure}
       crumbLabel="Affiliate Disclosure"
+      reviewedAt={settings.legalReviewedAt}
     />
   );
 }
